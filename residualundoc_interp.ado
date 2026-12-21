@@ -1,4 +1,4 @@
-*! version 1.0.2  Texas 2036 / Eric Booth  2026-11-09
+*! version 1.0.2  2026-11-09  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------

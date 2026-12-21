@@ -1,4 +1,4 @@
-*! version 1.1.0  Texas 2036 / Eric Booth  2026-07-03
+*! version 1.1.0  2026-07-03  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_apply: cross-sectional application of a single (national) theta
 *! across many units (e.g., states) in one year, with an optional benchmark
 *! comparison against a directly published residual estimate.

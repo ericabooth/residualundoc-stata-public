@@ -1,4 +1,4 @@
-*! version 1.0.0  Texas 2036 / Eric Booth  2026-07-02
+*! version 1.0.0  2026-07-02  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_transport: rate transport between two populations, calibrated
 *! to a residual-method benchmark at one anchor year.
 *! -----------------------------------------------------------------------------

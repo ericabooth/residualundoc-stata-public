@@ -1,4 +1,4 @@
-*! version 1.0.1  Texas 2036 / Eric Booth  2026-11-09
+*! version 1.0.1  2026-11-09  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_triangulate: side-by-side residual-method comparison at a
 *! single year. Handy for reporting the Pew/MPI/CMS 2023 range together with
 *! your own workflow estimate.
