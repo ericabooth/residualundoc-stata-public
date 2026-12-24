@@ -220,7 +220,7 @@ anchors, `tails(linear)` extrapolates the trend beyond them instead.
 
 The estimator works on aggregated counts, so person-level ACS PUMS enters as a
 data-prep step: tabulate noncitizen counts by subgroup from the PUMS person file
-(using `svyset ... , sdrweight(...) vce(sdr)` with the 80 replicate weights for
+(using `svyset ... , sdrweight(...) vce(sdr) mse` with the 80 replicate weights for
 standard errors), then feed the cell counts to `apply` and `transport`. See
 `help residualundoc` ("Integrating ACS PUMS microdata") and Section 5b of the
 example do-file. These are transported estimates, not person-level legal-status
@@ -253,10 +253,13 @@ method and this package as:
 Booth, Eric A. (2026). *residualundoc: a Stata package for residual-method estimation of the undocumented population.* 
 
 The paper citation for this work is:
-Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published Survey Tables: A Reduced-Form Residual Method for Applied Policy Work" _Munich Personal RePEc Archive Paper No. 130290._ Available: https://mpra.ub.uni-muenchen.de/id/eprint/130290
+Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published Survey Tables: A Reduced-Form Residual Method for Applied Policy Work" _Munich Personal RePEc Archive Paper No. 130290._ Available: https://github.com/ericabooth/residualundoc-stata-public/blob/main/Booth2026_manuscript_residual_undocumented.pdf
 
 ## Changes
 
+- **1.1.3** (2026-12-24): `interp` checks the values in `anchors()` before it
+  creates or replaces any variable. The PUMS example adds `mse` to `svyset`, so
+  Stata's standard errors match the Census formula shown above.
 - **1.1.2** (2026-11-09): `triangulate`'s `save()` writes a Stata dataset for a
   `.dta` name and CSV for any other name. It accepts spaces and accented
   characters in the path, and `save(filename, replace)` overwrites an existing

@@ -1,4 +1,4 @@
-*! version 1.0.2  2026-11-09  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.3  2026-12-24  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------
@@ -106,6 +106,24 @@ program define residualundoc_interp, rclass byable(recall)
         }
     }
 
+    // ---- Guard: anchors() takes published COUNTS, not shares. A user who
+    //      passes theta directly (e.g. 2023=0.61) would otherwise get a silent
+    //      near-zero estimate, so catch it before any arithmetic.
+    quietly summarize `ncvar' if `touse', meanonly
+    local cbar = r(mean)
+    local n_sharelike = 0
+    forvalues i = 1/`nA' {
+        local pv : word `i' of `values_'
+        if `pv' < 1 local ++n_sharelike
+    }
+    if `n_sharelike' > 0 & `cbar' > 1000 {
+        di as err "anchors() takes published undocumented COUNTS, not shares."
+        di as err "  `n_sharelike' anchor value(s) below 1 while `ncvar' averages " ///
+            %12.0fc `cbar' "."
+        di as err "  Pass e.g. anchors(2023=14000000), not anchors(2023=0.61)."
+        exit 198
+    }
+
     // ---- Under by:, the first group checks for and creates the output
     //      variables; later groups only fill their own rows.
     local first = (!_by() | _byindex() == 1)
@@ -140,24 +158,6 @@ program define residualundoc_interp, rclass byable(recall)
             if `touse' & `yearvar' == `yv'
         quietly replace `generate'at_anchor = 1 ///
             if `touse' & `yearvar' == `yv'
-    }
-
-    // ---- Guard: anchors() takes published COUNTS, not shares. A user who
-    //      passes theta directly (e.g. 2023=0.61) would otherwise get a silent
-    //      near-zero estimate, so catch it before any arithmetic.
-    quietly summarize `ncvar' if `touse', meanonly
-    local cbar = r(mean)
-    local n_sharelike = 0
-    forvalues i = 1/`nA' {
-        local pv : word `i' of `values_'
-        if `pv' < 1 local ++n_sharelike
-    }
-    if `n_sharelike' > 0 & `cbar' > 1000 {
-        di as err "anchors() takes published undocumented COUNTS, not shares."
-        di as err "  `n_sharelike' anchor value(s) below 1 while `ncvar' averages " ///
-            %12.0fc `cbar' "."
-        di as err "  Pass e.g. anchors(2023=14000000), not anchors(2023=0.61)."
-        exit 198
     }
 
     // ---- Compute theta at anchor rows.

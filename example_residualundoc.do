@@ -233,7 +233,7 @@ preserve
         gen double pwgtp`r' = pwgtp * (0.9 + 0.2 * runiform())   // stand-in replicate weights
     }
     * Successive-difference replication is exactly the ACS PUMS variance method.
-    svyset [pw=pwgtp], sdrweight(pwgtp1-pwgtp80) vce(sdr)
+    svyset [pw=pwgtp], sdrweight(pwgtp1-pwgtp80) vce(sdr) mse
     di as text "Weighted noncitizen count by age group, with replicate-weight SE:"
     svy: total noncit, over(agegrp)
 

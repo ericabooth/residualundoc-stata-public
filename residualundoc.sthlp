@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.2  2026-11-09}{...}
+{* *! version 1.1.3  2026-12-24}{...}
 {title:Title}
 
 {p2colset 5 26 26 2}{...}
@@ -301,7 +301,7 @@ Census Bureau supplies for this file:
 {phang2}
 . {cmd:gen byte agegroup = 1 + (agep >= 18) + (agep >= 45)}    {it:(three age groups)}{p_end}
 {phang2}
-. {cmd:svyset [pw=pwgtp], sdrweight(pwgtp1-pwgtp80) vce(sdr)}{p_end}
+. {cmd:svyset [pw=pwgtp], sdrweight(pwgtp1-pwgtp80) vce(sdr) mse}{p_end}
 {phang2}
 . {cmd:svy: total noncit, over(agegroup)}    {it:(noncitizen counts + replicate-weight SEs)}{p_end}
 
