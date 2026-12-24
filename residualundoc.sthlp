@@ -451,7 +451,7 @@ United States: Estimates and public-use data, 2010 to 2013.
 {p 4 8 2}
 Passel, J. S., & Krogstad, J. M. (2025). U.S. unauthorized immigrant
 population reached a record 14 million in 2023. Pew Research Center.
-{browse "https://www.pewresearch.org/race-and-ethnicity/2025/08/21/":pewresearch.org}.
+{browse "https://www.pewresearch.org/race-and-ethnicity/2025/08/21/u-s-unauthorized-immigrant-population-reached-a-record-14-million-in-2023/":pewresearch.org}.
 
 {p 4 8 2}
 Migration Policy Institute. {it:Profile of the Unauthorized Population: Texas}.
