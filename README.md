@@ -194,13 +194,12 @@ Census API key or external download.
 
 ## Two ways to get a wrong answer
 
-Both are easy to hit on new data, so the command now checks for them.
+The command checks for both.
 
 **Passing a share where a count belongs.** `anchors()` and `published()` take
-published undocumented **counts**, not `theta` itself. Writing
-`anchors(2023=0.61)` instead of `anchors(2023=14000000)` used to produce a
-silent, near-zero estimate. `interp` now refuses that input with an explanatory
-error rather than proceeding.
+published undocumented **counts**, not `theta` itself. `interp` stops with an
+error that explains the difference if you write `anchors(2023=0.61)` instead of
+`anchors(2023=14000000)`.
 
 **An anchor that implies `theta` outside (0,1).** If the published count exceeds
 the survey noncitizen count for that year and place, the identity
@@ -258,25 +257,15 @@ Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published 
 
 ## Changes
 
-- **1.1.2 (2026-11-09):** `triangulate`'s `save()` picks the writer from the
-  extension: a `.dta` name is saved as a Stata dataset (1.1.1 and earlier wrote
-  CSV text into it, so `use` failed with r(610)), and any other name is written
-  as CSV. The filename is quoted, so paths with spaces or accented characters
-  work, and `save(filename, replace)` overwrites an existing file. `interp`
-  returns `r(anchor_years)` and `r(anchor_values)` without a leading space, and
-  an empty estimation sample stops with error 2000 and a plain message instead
-  of an internal `ipolate` error. The help now lists the output variables of
-  `direct` and `transport` and renders its subscripts as plain text.
-- **1.1.1 (2026-11-09):** `bysort group: residualundoc interp ...`, which the
-  help documents for panels, now works; 1.1.0 stopped with r(190) because the
-  dispatcher was not byable. Under `by:`, the first group creates the output
-  variables and later groups fill their own rows. `interp` also no longer reads
-  across rows outside the estimation sample when it fills flat tails or
-  `interpolate(nearest)`: with several groups in memory, the documented
-  one-group-at-a-time `if` form left those years missing (in the worked
-  example, U.S. 2024 under the Pew series and Texas 2015-2018 under the MPI
-  series). The worked example no longer saves its temporary `us_row` marker
-  into `example_residualundoc.dta` (it appeared there as `__000000`).
+- **1.1.2** (2026-11-09): `triangulate`'s `save()` writes a Stata dataset for a
+  `.dta` name and CSV for any other name. It accepts spaces and accented
+  characters in the path, and `save(filename, replace)` overwrites an existing
+  file. The help file lists the output variables of `direct` and `transport`.
+- **1.1.1** (2026-11-09): `bysort group: residualundoc interp` works on panels:
+  the first group creates the output variables, and later groups fill their own
+  rows. `interp` uses only the rows in the estimation sample, so results can
+  differ from 1.1.0 when several groups are in memory.
+- **1.1.0** (2026-07-03): first public version.
 
 ## Author and license
 

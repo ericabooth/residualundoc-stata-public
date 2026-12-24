@@ -137,9 +137,7 @@ output variables group by group with the same {opt anchors()}.  {cmd:by:} is
 supported for {cmd:interp} only.  Interpolation, the tails, and
 {cmd:interpolate(nearest)} use only rows in the estimation sample, so rows of
 other groups or rows excluded by {cmd:if}/{cmd:in} never feed a group's
-values.  (Before version 1.1.1 the {cmd:by:} form stopped with error 190, and
-when the data held several groups the {cmd:if} form could leave flat tails
-and {cmd:nearest} years missing.)
+values.  The {cmd:by:} form needs version 1.1.1 or newer.
 
 
 {marker apply}{...}
@@ -279,9 +277,7 @@ flags whether it is inside the source range.
 dataset; any other name is written as CSV with {cmd:export delimited}, which
 adds {cmd:.csv} when there is no extension.  An existing file is overwritten
 only with the {cmd:replace} suboption, as in
-{cmd:save("results/tri.dta", replace)}.  Before version 1.1.2, {cmd:save()}
-wrote CSV text even into a file named {it:.dta}, and a filename with a space
-failed.
+{cmd:save("results/tri.dta", replace)}.
 
 
 {marker pums}{...}
