@@ -130,7 +130,7 @@ reconciliation rather than rebuild it.
 Install from GitHub in Stata:
 
 ```stata
-net install residualundoc, from("https://raw.githubusercontent.com/ericabooth/residualundoc-stata-public/main/") replace force
+net install residualundoc, from("https://raw.githubusercontent.com/ericabooth/residualundoc-stata-public/main/") replace
 discard
 which residualundoc
 help residualundoc
