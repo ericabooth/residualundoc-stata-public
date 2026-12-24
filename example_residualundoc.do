@@ -137,7 +137,7 @@ di as text _n "==================== Texas insurance rate transport =============
 residualundoc transport noncitizen_unins_rate if geo == "Texas",     ///
     year(year) anchor(2023 0.664) scale(odds) generate(u_ins_)
 
-* Ratio-scale comparison (retained as an anti-pattern for the report).
+* The same transport on the ratio scale, for comparison.
 residualundoc transport noncitizen_unins_rate if geo == "Texas",     ///
     year(year) anchor(2023 0.664) scale(ratio) generate(u_ins_ratio_) replace
 

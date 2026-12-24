@@ -9,8 +9,8 @@
 *!    odds  : odds(r^hatU) = kappa * odds(r^S), kappa = odds(r^U_a) / odds(r^S_a)
 *!    logit : identical algebra, expressed as logit(r^hatU) = logit(r^S) + delta
 *!    ratio : r^hatU = min(1, kappa * r^S), kappa = r^U_a / r^S_a  (may saturate)
-*! Odds/logit are recommended because they keep r^hatU in (0, 1). See the report
-*! for why the earlier ratio-scale calibration produced 85-89% pre-ACA rates.
+*! Odds/logit are recommended because they keep r^hatU in (0, 1). The ratio scale
+*! can reach 1 when the survey rate is high.
 *!
 *! Syntax:
 *!   residualundoc transport ratevar [if] [in],

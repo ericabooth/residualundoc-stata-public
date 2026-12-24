@@ -67,7 +67,7 @@ D = 0.5 * sum_g |U_hat(g) - direct(g)| / sum_g direct(g)
 
 `D` is the share of the total the single-`theta` shortcut assigns to the wrong
 unit relative to the directly published estimates.
-→ **`residualundoc apply`** (returns `r(theta)`, `r(dissimilarity)`, `r(within_tol)`).
+→ **`residualundoc apply`** (returns `r(theta)`, `r(dissimilarity)`, `r(within_share)`).
 
 **5. Rate transport on the odds scale.** To carry a survey-observable rate (for
 example the ACS noncitizen uninsured rate `r_NC`) to the undocumented level, fix
@@ -86,8 +86,8 @@ multiplier because a multiplier can push a rate above 1; the odds transform stay
 inside (0,1), treats the insured and uninsured shares symmetrically, and
 reproduces the benchmark exactly at the anchor year.
 → **`residualundoc transport`** (`scale(odds|logit|ratio)`; `logit` is the same
-algebra written additively, `ratio` is the unbounded version retained for
-comparison).
+algebra written additively, `ratio` multiplies the rate by a constant, capped at
+1, and is kept for comparison).
 
 **6. Direct year-by-year reconstruction.** Rather than borrowing `theta`, rebuild
 `L` from its demographic parts and take the residual:
@@ -143,8 +143,7 @@ net get residualundoc, from("https://raw.githubusercontent.com/ericabooth/residu
 do example_residualundoc.do
 ```
  
-Requires Stata 15 or later. The mapping in the accompanying analysis also uses
-`maptile`/`spmap`, but those are not needed for this package.
+Requires Stata 15 or later.
 
 ## Subcommands
 
@@ -172,7 +171,7 @@ residualundoc apply noncitizen_total, direct(cms_direct) ///
 di r(theta), r(dissimilarity), r(within_tol)
 
 * Insurance: transport the ACS noncitizen uninsured rate to a benchmark
-residualundoc transport noncitizen_unins_rate, year(year) ///
+residualundoc transport noncitizen_unins_rate if geo=="Texas", year(year) ///
     anchor(2023 0.664) scale(odds) generate(u_ins_)
 
 * Triangulation: published sources side by side with your own estimate;
@@ -213,11 +212,12 @@ count.
 One behavior that is intended but worth knowing: with a single anchor and the
 default `tails(flat)`, `theta` is held constant at the anchor value and carried
 across every year in the sample, so the estimate simply tracks the survey count.
-That is a constant-ratio extrapolation, not an interpolation. Use `tails(linear)`
-to extrapolate the trend instead, or `tails(missing)` to leave years outside the
-anchor range empty.
+That is a constant-ratio extrapolation, not an interpolation. With two or more
+anchors, `tails(linear)` extrapolates the trend beyond them instead.
+`tails(missing)` leaves years outside the anchor range empty, and so does
+`tails(linear)` when there is only one anchor.
 
-## Estimation at smaller/lower levels of aggregation via PUMS published tables (ACS PUMS)
+## Estimates for subgroups and smaller areas from ACS PUMS microdata
 
 The estimator works on aggregated counts, so person-level ACS PUMS enters as a
 data-prep step: tabulate noncitizen counts by subgroup from the PUMS person file
@@ -227,21 +227,18 @@ standard errors), then feed the cell counts to `apply` and `transport`. See
 example do-file. These are transported estimates, not person-level legal-status
 imputations.
 
-## Accompanying draft analysis
+## Paper
 
-This package was built alongside a draft Texas 2036 analysis that applies the
-method to the United States and Texas (2008-2024), estimates undocumented
-populations for every state in 2024, and extends the approach to health-insurance
-status. 
-
-These are drafts shared for transparency and reuse of the method; treat the
-numbers as preliminary.
+The manuscript is in this repository:
+[Booth2026_manuscript_residual_undocumented.pdf](Booth2026_manuscript_residual_undocumented.pdf)
+(also MPRA Paper No. 130290).
 
 ## References
 
 - Booth, E. (2026). "Estimating State Undocumented Populations from Published
   Survey Tables: A Reduced-Form Residual Method for Applied Policy Work."
-  Working paper. The equations above are Sections 2, 4, and 7 of that paper.
+  Working paper. The equations above follow Sections 2, 4, 5.4, and 7.1 of that
+  paper.
 - Warren, R., Warren, J.R., & Zheng, P. (2023). "A New Residual Approach for
   Estimating Undocumented Populations." *International Migration Review* 59(2):
   949-962. doi:10.1177/01979183231195280.
@@ -279,8 +276,7 @@ Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published 
   one-group-at-a-time `if` form left those years missing (in the worked
   example, U.S. 2024 under the Pew series and Texas 2015-2018 under the MPI
   series). The worked example no longer saves its temporary `us_row` marker
-  into `example_residualundoc.dta` (it appeared there as `__000000`), and the
-  dataset has been regenerated with the fixed `interp` code.
+  into `example_residualundoc.dta` (it appeared there as `__000000`).
 
 ## Author and license
 

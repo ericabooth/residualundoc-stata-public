@@ -88,6 +88,9 @@ anchor year, transporting on the odds, logit, or ratio scale.
 {cmd:residualundoc triangulate} reports the range of residual-method estimates
 from several sources at one year for a quick sensitivity check.
 
+{pstd}
+{cmd:residualundoc} requires Stata 15 or later.
+
 
 {marker interp}{...}
 {title:Subcommand: interp}
@@ -95,7 +98,7 @@ from several sources at one year for a quick sensitivity check.
 {p 8 16 2}
 {cmd:residualundoc} [{cmd:interp}] {it:yearvar} {it:noncitizensvar} [{it:if}] [{it:in}]{cmd:,}
 {opth anch:ors(string)} [ {opt sourcename(name)}
-{opth pop(varname)} {opth int:erpolate(name)} {opth ta:ils(name)}
+{opth pop(varname)} {opt int:erpolate(method)} {opt ta:ils(rule)}
 {opt gen:erate(prefix)} {opt rep:lace} ]
 
 {synoptset 26 tabbed}{...}
@@ -106,9 +109,10 @@ from several sources at one year for a quick sensitivity check.
 {synopt:{opt sourcename(name)}}Label attached to variable descriptions and returned in
 {cmd:r(anchor_source)}. Default {cmd:anchor}.{p_end}
 {synopt:{opth pop(varname)}}Total-population variable. Adds {it:prefix}{cmd:pct_pop}.{p_end}
-{synopt:{opth int:erpolate(name)}}{cmd:linear} (default), {cmd:logit}, or {cmd:nearest}.{p_end}
-{synopt:{opth ta:ils(name)}}{cmd:flat} (default), {cmd:linear}, or {cmd:missing}. Controls
-behavior for years outside the anchor range.{p_end}
+{synopt:{opt int:erpolate(method)}}{cmd:linear} (default), {cmd:logit}, or {cmd:nearest}.{p_end}
+{synopt:{opt ta:ils(rule)}}{cmd:flat} (default), {cmd:linear}, or {cmd:missing}. Controls
+behavior for years outside the anchor range. {cmd:linear} needs at least two
+anchors; with one, years outside it stay missing.{p_end}
 {synopt:{opt gen:erate(prefix)}}Prefix for output variables (default {cmd:u_}).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
@@ -194,7 +198,9 @@ Emigration is either supplied (a count series, or a rate with {opt asrate}),
 or {it:derived} so that {it:U_t} equals a target value in one or
 more anchor years (Warren's "derive emigration from ACS" innovation, generalized
 here to any year with a published residual-method anchor). If neither is given,
-emigration is treated as zero and a note is printed.
+emigration is treated as zero. With {opt targetu()}, emigration is also zero in
+years that have no target, and a target for the first year replaces {opt l0()} (a
+note is printed).
 
 {synoptset 26 tabbed}{...}
 {synopthdr}
@@ -202,7 +208,7 @@ emigration is treated as zero and a note is printed.
 {synopt:{opth ar:rivals(varname)}}Required. Immigrant + refugee + asylee + adjusted nonimmigrant arrivals in year t.{p_end}
 {synopt:{opth na:tz(varname)}}Required. Naturalizations in year t.{p_end}
 {synopt:{opth de:aths(varname)}}Required. Deaths of legal noncitizens in year t (life-table method).{p_end}
-{synopt:{opt l0(#)}}Required. Starting {it:L_t0} in the first year of the touse subset.{p_end}
+{synopt:{opt l0(#)}}Required. Starting {it:L_t0} in the first year of the estimation sample.{p_end}
 {synopt:{opth em:igration(varname)}}Optional emigration series (count or rate; use {opt asrate}).{p_end}
 {synopt:{opt asrate}}Interpret {opt em:igration()} as a rate on the prior year's {it:L}.{p_end}
 {synopt:{opth under:count(varname)}}Rate by which arrivals and {it:C} are inflated (e.g., 0.072 for 7.2%).{p_end}
@@ -230,7 +236,7 @@ Output variables (default prefix {cmd:u_}):
 {p 8 16 2}
 {cmd:residualundoc transport} {it:ratevar} [{it:if}] [{it:in}]{cmd:,}
 {opt anch:or(year value)} [ {opth ye:ar(varname)}
-{opth sc:ale(name)} {opt gen:erate(prefix)} {opt rep:lace} ]
+{opt sc:ale(scale)} {opt gen:erate(prefix)} {opt rep:lace} ]
 
 {synoptset 24 tabbed}{...}
 {synopthdr}
@@ -238,7 +244,7 @@ Output variables (default prefix {cmd:u_}):
 {synopt:{opt anch:or(year value)}}Required. Anchor year and target rate (in 0-1).
 Example: {cmd:anchor(2023 0.664)}.{p_end}
 {synopt:{opth ye:ar(varname)}}Numeric year variable; defaults to a variable named {cmd:year}.{p_end}
-{synopt:{opth sc:ale(name)}}{cmd:odds} (default), {cmd:logit}, or {cmd:ratio}.{p_end}
+{synopt:{opt sc:ale(scale)}}{cmd:odds} (default), {cmd:logit}, or {cmd:ratio}.{p_end}
 {synopt:{opt gen:erate(prefix)}}Prefix for output variables (default {cmd:u_}).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
@@ -296,6 +302,8 @@ Census Bureau supplies for this file:
 . {cmd:gen byte noncit = (cit == 5)}{p_end}
 {phang2}
 . {cmd:gen byte unins  = (hicov == 2)}{p_end}
+{phang2}
+. {cmd:gen byte agegroup = 1 + (agep >= 18) + (agep >= 45)}    {it:(three age groups)}{p_end}
 {phang2}
 . {cmd:svyset [pw=pwgtp], sdrweight(pwgtp1-pwgtp80) vce(sdr)}{p_end}
 {phang2}
@@ -360,7 +368,7 @@ state estimates (theta calibrated to the CMS national total):{p_end}
 {pstd}
 Transport the ACS noncitizen uninsured rate to MPI's 66.4% Texas benchmark:{p_end}
 {phang2}
-. {cmd:residualundoc transport noncitizen_uninsured_rate if geo=="Texas", ///}{p_end}
+. {cmd:residualundoc transport noncitizen_unins_rate if geo=="Texas", ///}{p_end}
 {phang2}{cmd:    anchor(2023 0.664) scale(odds) generate(u_ins_)}{p_end}
 
 {pstd}
@@ -375,7 +383,7 @@ Compare Pew, CMS, and MPI 2023 U.S. estimates against your workflow value:{p_end
 {cmd:residualundoc interp} stores in {cmd:r()}:
 
 {synoptset 22 tabbed}{...}
-{synopt:{cmd:r(N_anchors)}}number of anchor rows placed{p_end}
+{synopt:{cmd:r(N_anchors)}}number of {it:year}={it:value} pairs in {opt anchors()}{p_end}
 {synopt:{cmd:r(anchor_years)}}space-separated anchor years{p_end}
 {synopt:{cmd:r(anchor_values)}}space-separated anchor values{p_end}
 {synopt:{cmd:r(anchor_source)}}source label from {opt sourcename()}{p_end}
@@ -386,7 +394,8 @@ Compare Pew, CMS, and MPI 2023 U.S. estimates against your workflow value:{p_end
 {pstd}
 {cmd:residualundoc apply} stores {cmd:r(theta)}, {cmd:r(n_units)}, and, when
 {opt direct()} is given, {cmd:r(dissimilarity)}, {cmd:r(within_tol)},
-{cmd:r(within_share)}, and {cmd:r(tolerance)}.
+{cmd:r(within_share)}, and {cmd:r(tolerance)}. With {opt moe()} it also stores
+{cmd:r(cilevel)}. {cmd:r(theta_source)} says how {it:theta} was obtained.
 
 {pstd}
 {cmd:residualundoc transport} stores {cmd:r(kappa)}, {cmd:r(anchor_year)},
