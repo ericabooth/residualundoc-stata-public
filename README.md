@@ -257,6 +257,9 @@ Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published 
 
 ## Changes
 
+- **1.1.4** (2026-12-25): when `interp` stops, it leaves no new variables in the
+  data, so you can run the corrected command with the same `generate()`.
+  A note names the anchor years that the data do not have.
 - **1.1.3** (2026-12-24): `interp` checks the values in `anchors()` before it
   creates or replaces any variable. The PUMS example adds `mse` to `svyset`, so
   Stata's standard errors match the Census formula shown above.

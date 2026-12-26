@@ -1,4 +1,4 @@
-*! version 1.0.3  2026-12-24  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.4  2026-12-25  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------
@@ -31,6 +31,9 @@
 *! 1.0.2: r(anchor_years) and r(anchor_values) carry no leading space; an
 *! empty estimation sample (outside by:) stops with error 2000 and a message
 *! instead of an internal ipolate error.
+*! 1.0.4: when the anchor identity check stops the command, the output
+*! variables are removed, so the corrected command runs without -replace-.  A
+*! note names anchor years that the data do not have.
 *! -----------------------------------------------------------------------------
 
 program define residualundoc_interp, rclass byable(recall)
@@ -163,6 +166,19 @@ program define residualundoc_interp, rclass byable(recall)
     // ---- Compute theta at anchor rows.
     tempvar theta_a
     quietly gen double `theta_a' = `generate'published / `ncvar' if `touse'
+
+    // ---- Name the anchor years that no row can use.
+    local unused ""
+    forvalues i = 1/`nA' {
+        local yv : word `i' of `years_'
+        quietly count if `touse' & `yearvar' == `yv' & !missing(`theta_a')
+        if r(N) == 0 local unused "`unused' `yv'"
+    }
+    if "`unused'" != "" {
+        di as text "note: no usable row for anchor year(s)`unused'; not used."
+        quietly count if `touse' & !missing(`theta_a')
+        if r(N) == 0 di as text "      No anchor is left, so the estimates are missing."
+    }
 
     // ---- Guard: theta outside (0,1) implies more undocumented residents than
     //      noncitizens (or a negative count), which the identity U = C - L with
@@ -321,6 +337,11 @@ program define residualundoc_interp, rclass byable(recall)
     if r(N) > 0 & r(max) > 1 {
         di as err "residualundoc interp: anchor identity failed " ///
             "(max |estimate - published| = " r(max) " at an anchor row)"
+        // Remove what this command created; every name was free or replaced.
+        foreach suf in theta undoc lawful published at_anchor pct_pop {
+            capture confirm variable `generate'`suf', exact
+            if !_rc drop `generate'`suf'
+        }
         exit 459
     }
 
