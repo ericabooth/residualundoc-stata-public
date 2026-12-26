@@ -1,4 +1,4 @@
-*! version 1.1.5  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.1.6  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc: residual-method estimator of the undocumented population.
 *! -----------------------------------------------------------------------------
 *! Implements a family of residual-method estimators of the undocumented

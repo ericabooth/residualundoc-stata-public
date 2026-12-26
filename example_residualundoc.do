@@ -1,7 +1,7 @@
 ********************************************************************************
 * example_residualundoc.do
 *
-* Worked example for the residualundoc package. Illustrates all five
+* Worked example for the residualundoc package. Illustrates the
 * subcommands (interp, apply, direct, transport, triangulate) plus the
 * PUMS-integration pattern, with a small, self-contained synthetic dataset that
 * mimics ACS/CMS/MPI/Pew inputs for the United States and Texas, 2010-2024. No

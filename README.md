@@ -184,7 +184,7 @@ subcommand creates: for example, `direct` adds `u_L`, `u_undoc`,
 `u_emigration_used`, `u_arrivals_adj`, and `u_nc_adj`, and `transport` adds
 `u_transported_rate` and `u_transported_kappa` (with the default prefix `u_`).
 
-Run `example_residualundoc.do` for a self-contained tour of all five subcommands
+Run `example_residualundoc.do` for a self-contained tour of the subcommands
 plus the ACS PUMS integration pattern. It uses simulated data and needs no
 Census API key or external download.
 
@@ -254,6 +254,9 @@ Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published 
 
 ## Changes
 
+- **1.1.6** (2026-12-27): `tails()` applies to `interpolate(nearest)` as it does to the
+  other methods. `transport` leaves a survey rate of 0 or 1 as it is, and
+  `r(saved)` includes the `.csv` that `triangulate` adds. The data stay sorted as they were.
 - **1.1.5** (2026-12-27): `apply` calibrates `theta` on the units that have a
   published value and notes how many do not. `direct` works on one row per year and
   names gaps between years. `replace` drops only variables with the exact output

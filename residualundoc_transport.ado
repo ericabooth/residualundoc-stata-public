@@ -1,4 +1,4 @@
-*! version 1.0.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_transport: rate transport between two populations, calibrated
 *! to a residual-method benchmark at one anchor year.
 *! -----------------------------------------------------------------------------
@@ -125,6 +125,13 @@ program define residualundoc_transport, rclass byable(recall)
     else {
         quietly gen double `generate'transported_rate = ///
             min(1, `ratevar' * `kappa') if `touse'
+    }
+
+    if "`scale'" != "ratio" {
+        // A survey rate of 0 or 1 has no finite odds or logit; the transported
+        // rate tends to the same 0 or 1.
+        quietly replace `generate'transported_rate = `ratevar' ///
+            if `touse' & inlist(`ratevar', 0, 1)
     }
 
     label variable `generate'transported_rate  "Transported rate to residual-method benchmark at year `ay' (scale=`scale')"

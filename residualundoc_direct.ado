@@ -1,4 +1,4 @@
-*! version 1.0.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_direct: Warren-style direct year-by-year residual construction.
 *! -----------------------------------------------------------------------------
 *! Implements the residual accounting of Warren, Warren & Zheng (2023) directly.
@@ -24,7 +24,7 @@
 *!                  GENerate(prefix) REPlace ]
 *! -----------------------------------------------------------------------------
 
-program define residualundoc_direct, rclass byable(recall)
+program define residualundoc_direct, rclass byable(recall) sortpreserve
     version 15.0
 
     syntax varlist(min=2 max=2 numeric) [if] [in] , ///

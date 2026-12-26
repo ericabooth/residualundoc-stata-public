@@ -1,4 +1,4 @@
-*! version 1.0.5  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.6  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------
@@ -28,7 +28,7 @@
 *! their own rows.  Fills use only rows of the estimation sample.
 *! -----------------------------------------------------------------------------
 
-program define residualundoc_interp, rclass byable(recall)
+program define residualundoc_interp, rclass byable(recall) sortpreserve
     version 15.0
 
     syntax varlist(min=2 max=2 numeric) [if] [in] , ///
@@ -246,10 +246,10 @@ program define residualundoc_interp, rclass byable(recall)
         quietly replace `nxt'    = `nxt'[_n-1]    if missing(`nxt')    & `touse' & _n > 1 & `touse'[_n-1]
         quietly replace `nxt_yr' = `nxt_yr'[_n-1] if missing(`nxt_yr') & `touse' & _n > 1 & `touse'[_n-1]
         sort `ntouse' `yearvar' `sortkey'
-        quietly replace `generate'theta = cond(missing(`prev'), `nxt', ///
-            cond(missing(`nxt'), `prev', ///
-                cond(`yearvar' - `prev_yr' <= `nxt_yr' - `yearvar', `prev', `nxt'))) ///
-            if `touse'
+        // Years outside the anchor range stay missing here; tails() sets them.
+        quietly replace `generate'theta = ///
+            cond(`yearvar' - `prev_yr' <= `nxt_yr' - `yearvar', `prev', `nxt') ///
+            if `touse' & !missing(`prev') & !missing(`nxt')
     }
 
     // ---- Tail behavior (only affects rows outside the anchor year range).

@@ -1,4 +1,4 @@
-*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.3  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_triangulate: side-by-side residual-method comparison at a
 *! single year. Handy for reporting the Pew/MPI/CMS 2023 range together with
 *! your own workflow estimate.
@@ -39,6 +39,9 @@ program define residualundoc_triangulate, rclass
             exit 198
         }
         local savedta = (lower(substr(`"`savefile'"', -4, .)) == ".dta")
+        // export delimited adds .csv to a name without an extension
+        mata: st_local("saveext", pathsuffix(st_local("savefile")))
+        if `"`saveext'"' == "" local savefile `"`savefile'.csv"'
     }
 
     // Parse sources into two parallel locals.

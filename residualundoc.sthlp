@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.5  2026-12-27}{...}
+{* *! version 1.1.6  2026-12-27}{...}
 {title:Title}
 
 {p2colset 5 26 26 2}{...}
@@ -112,7 +112,8 @@ from several sources at one year for a quick sensitivity check.
 {synopt:{opt int:erpolate(method)}}{cmd:linear} (default), {cmd:logit}, or {cmd:nearest}.{p_end}
 {synopt:{opt ta:ils(rule)}}{cmd:flat} (default), {cmd:linear}, or {cmd:missing}. Controls
 behavior for years outside the anchor range. {cmd:linear} needs at least two
-anchors; with one, years outside it stay missing.{p_end}
+anchors; with one, years outside it stay missing.  The rule applies to {it:theta}
+with every interpolation method.{p_end}
 {synopt:{opt gen:erate(prefix)}}Prefix for output variables (default {cmd:u_}).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
@@ -266,7 +267,7 @@ their unweighted mean, and a note says so.
 
 {pstd}
 Odds- and logit-scale transports are algebraically equivalent and keep the
-transported rate in (0, 1). The ratio scale is retained for comparison but
+transported rate in (0, 1); a survey rate of exactly 0 or 1 is left as it is. The ratio scale is retained for comparison but
 often saturates at 1 for high baseline rates.
 
 
