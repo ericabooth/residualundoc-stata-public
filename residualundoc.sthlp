@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.6  2026-12-27}{...}
+{* *! version 1.1.7  2026-12-27}{...}
 {title:Title}
 
 {p2colset 5 26 26 2}{...}
@@ -138,7 +138,9 @@ output variables group by group with the same {opt anchors()}.  {cmd:by:} is
 supported for {cmd:interp} only.  Interpolation, the tails, and
 {cmd:interpolate(nearest)} use only rows in the estimation sample, so rows of
 other groups or rows excluded by {cmd:if}/{cmd:in} never feed a group's
-values.  
+values.  Without {cmd:by:}, the command stops with error 459 when the rows of an
+anchor year have different noncitizen counts, because an anchor applies to one
+series.
 
 
 {marker apply}{...}
@@ -159,7 +161,7 @@ values.
 {synopt:{opt gen:erate(prefix)}}Prefix for output variables (default {cmd:u_}).{p_end}
 {synopt:{opt tol:erance(#)}}Percent tolerance for the "within" diagnostic (default 10).{p_end}
 {synopt:{opth moe(varname)}}ACS 90% margin of error on the noncitizen count; adds an ACS sampling confidence interval on {it:U-hat}.{p_end}
-{synopt:{opt src:rse(# | varname)}}Optional source-spread relative SE that WIDENS the sampling interval into a robustness band (not a formal CI); reporting the source min-max range separately is usually preferable.{p_end}
+{synopt:{opt src:rse(# | varname)}}Optional source-spread relative SE that WIDENS the sampling interval into a robustness band (not a formal CI); reporting the source min-max range separately is usually preferable.  It needs {opt moe()}.{p_end}
 {synopt:{opt cil:evel(#)}}Confidence level for the interval, from 10 to 99.99 (default 90).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
@@ -217,7 +219,7 @@ flows of the whole gap in the later year, or add the missing years.
 {synopt:{opth de:aths(varname)}}Required. Deaths of legal noncitizens in year t (life-table method).{p_end}
 {synopt:{opt l0(#)}}Required. Starting {it:L_t0} in the first year of the estimation sample.{p_end}
 {synopt:{opth em:igration(varname)}}Optional emigration series (count or rate; use {opt asrate}).{p_end}
-{synopt:{opt asrate}}Interpret {opt em:igration()} as a rate on the prior year's {it:L}.{p_end}
+{synopt:{opt asrate}}Interpret {opt em:igration()}, which is then required, as a rate on the prior year's {it:L}.{p_end}
 {synopt:{opth under:count(varname)}}Rate by which arrivals and {it:C} are inflated (e.g., 0.072 for 7.2%).{p_end}
 {synopt:{opt targ:etu(spec)}}Space-separated {it:year}={it:U-target} pairs to derive emigration
 so {it:U-hat} hits the target(s).{p_end}
@@ -267,7 +269,9 @@ their unweighted mean, and a note says so.
 
 {pstd}
 Odds- and logit-scale transports are algebraically equivalent and keep the
-transported rate in (0, 1); a survey rate of exactly 0 or 1 is left as it is. The ratio scale is retained for comparison but
+transported rate in (0, 1); a survey rate of exactly 0 or 1 is left as it is, and a
+rate outside 0 to 1 gives a missing value and a note. The ratio scale needs a survey rate
+above 0 at the anchor. It is retained for comparison but
 often saturates at 1 for high baseline rates.
 
 
@@ -350,6 +354,16 @@ microdata.
 
 {marker examples}{...}
 {title:Examples}
+
+{pstd}
+The first examples use your own data: {cmd:acs_us.dta} stands for a file with a row
+per year.  For a tour on simulated data, download the example do-file into the
+current folder and run it.  It clears the data in memory and saves
+{cmd:example_residualundoc.dta} in that folder:{p_end}
+{phang2}
+. {cmd:net get residualundoc, from("http://fmwww.bc.edu/RePEc/bocode/r")}{p_end}
+{phang2}
+. {cmd:do example_residualundoc.do}{p_end}
 
 {pstd}
 Interpolate a Pew U.S. anchor series across an ACS panel:{p_end}

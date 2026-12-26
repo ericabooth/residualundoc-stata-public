@@ -1,4 +1,4 @@
-*! version 1.1.6  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.1.7  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc: residual-method estimator of the undocumented population.
 *! -----------------------------------------------------------------------------
 *! Implements a family of residual-method estimators of the undocumented
@@ -76,7 +76,7 @@ program define residualundoc, rclass byable(onecall)
         residualundoc_transport `0'
     }
     else if "`subcmd'" == "triangulate" {
-        residualundoc_triangulate `0'
+        residualundoc_triangulate `macval(0)'
     }
     return add
 end

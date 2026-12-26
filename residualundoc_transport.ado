@@ -1,4 +1,4 @@
-*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.3  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_transport: rate transport between two populations, calibrated
 *! to a residual-method benchmark at one anchor year.
 *! -----------------------------------------------------------------------------
@@ -53,6 +53,10 @@ program define residualundoc_transport, rclass byable(recall)
         di as err "anchor() must be 'year value' (e.g., anchor(2023 0.664))"
         exit 198
     }
+    if "`scale'" == "ratio" & (`av' < 0 | `av' > 1) {
+        di as err "anchor value `av' must be a rate from 0 to 1 for scale(ratio)"
+        exit 198
+    }
     if `av' <= 0 | `av' >= 1 {
         if "`scale'" != "ratio" {
             di as err "anchor value `av' must be in (0,1) for scale(`scale')"
@@ -70,6 +74,10 @@ program define residualundoc_transport, rclass byable(recall)
     local r_a = r(mean)
     if r(N) > 1 {
         di as text "note: " r(N) " rows have year `ay'; the survey rate there is their unweighted mean, " %6.4f `r_a' "."
+    }
+    if "`scale'" == "ratio" & `r_a' <= 0 {
+        di as err "survey rate at anchor year (`r_a') must be above 0 for scale(ratio)"
+        exit 198
     }
     if `r_a' <= 0 | `r_a' >= 1 {
         if "`scale'" != "ratio" {
@@ -132,6 +140,11 @@ program define residualundoc_transport, rclass byable(recall)
         // rate tends to the same 0 or 1.
         quietly replace `generate'transported_rate = `ratevar' ///
             if `touse' & inlist(`ratevar', 0, 1)
+        quietly count if `touse' & !inrange(`ratevar', 0, 1)
+        if r(N) > 0 {
+            quietly replace `generate'transported_rate = . if `touse' & !inrange(`ratevar', 0, 1)
+            di as text "note: " r(N) " row(s) have a survey rate outside 0 to 1; their transported rate is missing."
+        }
     }
 
     label variable `generate'transported_rate  "Transported rate to residual-method benchmark at year `ay' (scale=`scale')"

@@ -1,4 +1,4 @@
-*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.3  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_direct: Warren-style direct year-by-year residual construction.
 *! -----------------------------------------------------------------------------
 *! Implements the residual accounting of Warren, Warren & Zheng (2023) directly.
@@ -38,6 +38,10 @@ program define residualundoc_direct, rclass byable(recall) sortpreserve
     local yearvar `1'
     local ncvar   `2'
     if "`generate'" == "" local generate "u_"
+    if "`asrate'" != "" & "`emigration'" == "" {
+        di as err "asrate requires emigration(varname)"
+        exit 198
+    }
 
     marksample touse
     tempvar sortkey

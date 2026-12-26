@@ -1,4 +1,4 @@
-*! version 1.0.3  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.4  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_triangulate: side-by-side residual-method comparison at a
 *! single year. Handy for reporting the Pew/MPI/CMS 2023 range together with
 *! your own workflow estimate.
@@ -23,25 +23,27 @@ program define residualundoc_triangulate, rclass
     // save(filename [, replace]): split and check before any output
     local savefile ""
     local saverep  ""
-    if `"`save'"' != "" {
+    if `"`macval(save)'"' != "" {
         gettoken savefile saveopts : save, parse(",")
-        local saveopts = strtrim(`"`saveopts'"')
-        if substr(`"`saveopts'"', 1, 1) == "," {
-            local saveopts = strtrim(substr(`"`saveopts'"', 2, .))
+        local saveopts = strtrim(`"`macval(saveopts)'"')
+        if substr(`"`macval(saveopts)'"', 1, 1) == "," {
+            local saveopts = strtrim(substr(`"`macval(saveopts)'"', 2, .))
         }
-        if `"`saveopts'"' == "replace" local saverep "replace"
-        else if `"`saveopts'"' != "" {
-            di as err `"save(): suboption `saveopts' not allowed; only replace is"'
+        if `"`macval(saveopts)'"' == "replace" local saverep "replace"
+        else if `"`macval(saveopts)'"' != "" {
+            di as err `"save(): suboption `macval(saveopts)' not allowed; only replace is"'
             exit 198
         }
-        if `"`savefile'"' == "" {
+        if `"`macval(savefile)'"' == "" | `"`macval(savefile)'"' == "," {
             di as err "save() requires a filename"
             exit 198
         }
-        local savedta = (lower(substr(`"`savefile'"', -4, .)) == ".dta")
+        local savedta = (lower(substr(`"`macval(savefile)'"', -4, .)) == ".dta")
         // export delimited adds .csv to a name without an extension
         mata: st_local("saveext", pathsuffix(st_local("savefile")))
-        if `"`saveext'"' == "" local savefile `"`savefile'.csv"'
+        if `"`macval(saveext)'"' == "" {
+            local savefile `"`macval(savefile)'.csv"'
+        }
     }
 
     // Parse sources into two parallel locals.
@@ -109,7 +111,7 @@ program define residualundoc_triangulate, rclass
     return local  values       `"`=strtrim(`"`values'"')'"'
     if `workflow' > -1e29 return scalar workflow = `workflow'
 
-    if `"`savefile'"' != "" {
+    if `"`macval(savefile)'"' != "" {
         preserve
             clear
             local N = `nS' + cond(`workflow' > -1e29, 1, 0)
@@ -128,21 +130,25 @@ program define residualundoc_triangulate, rclass
                 quietly replace value  = `workflow'      in `=`nS' + 1'
             }
             if `savedta' {
-                capture quietly save `"`savefile'"', `saverep'
+                capture quietly save `"`macval(savefile)'"', `saverep'
             }
             else {
-                capture quietly export delimited using `"`savefile'"', `saverep'
+                // written by way of a temporary file, because export delimited
+                // expands a dollar sign in the name
+                tempfile csv
+                quietly export delimited using `"`csv'"'
+                capture copy `"`csv'"' `"`macval(savefile)'"', `saverep'
             }
             local rc = _rc
             if `rc' == 602 {
-                di as err `"save(): file `savefile' already exists; specify save(filename, replace)"'
+                di as err `"save(): file `macval(savefile)' already exists; specify save(filename, replace)"'
                 exit 602
             }
             else if `rc' {
-                di as err `"save(): could not write `savefile'"'
+                di as err `"save(): could not write `macval(savefile)'"'
                 exit `rc'
             }
         restore
-        return local saved `"`savefile'"'
+        return local saved `"`macval(savefile)'"'
     }
 end

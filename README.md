@@ -254,6 +254,11 @@ Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published 
 
 ## Changes
 
+- **1.1.7** (2026-12-27): `interp` stops when the rows of an anchor year have
+  different noncitizen counts, so one anchor is used for one series. `transport`
+  gives a missing value for a survey rate outside 0 to 1, and `scale(ratio)` needs a
+  survey rate above 0 at the anchor. `direct` requires `emigration()` with `asrate`.
+  `triangulate` keeps a dollar sign in the `save()` name.
 - **1.1.6** (2026-12-27): `tails()` applies to `interpolate(nearest)` as it does to the
   other methods. `transport` leaves a survey rate of 0 or 1 as it is, and
   `r(saved)` includes the `.csv` that `triangulate` adds. The data stay sorted as they were.

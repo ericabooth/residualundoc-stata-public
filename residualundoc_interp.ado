@@ -1,4 +1,4 @@
-*! version 1.0.6  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.7  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------
@@ -117,6 +117,32 @@ program define residualundoc_interp, rclass byable(recall) sortpreserve
             %12.0fc `cbar' "."
         di as err "  Pass e.g. anchors(2023=14000000), not anchors(2023=0.61)."
         exit 198
+    }
+
+    // ---- An anchor belongs to one series: rows of the same anchor year with
+    //      different counts come from several places or groups.
+    tempvar anyr cmin cmax
+    quietly gen byte `anyr' = 0
+    forvalues i = 1/`nA' {
+        local yv : word `i' of `years_'
+        quietly replace `anyr' = 1 if `touse' & `yearvar' == `yv'
+    }
+    quietly egen double `cmin' = min(`ncvar') if `anyr', by(`yearvar')
+    quietly egen double `cmax' = max(`ncvar') if `anyr', by(`yearvar')
+    quietly count if `anyr' & reldif(`cmin', `cmax') > 1e-6 & !missing(`cmin')
+    if r(N) > 0 {
+        di as err "`ncvar' has different values in the same anchor year; an anchor applies to one series."
+        di as err "choose one geography or group with -if-, or use -bysort group:-"
+        // Under by:, remove what earlier groups created.
+        if _by() {
+            if _byindex() > 1 {
+                foreach suf in theta undoc lawful published at_anchor pct_pop {
+                    capture confirm variable `generate'`suf', exact
+                    if !_rc drop `generate'`suf'
+                }
+            }
+        }
+        exit 459
     }
 
     // ---- Under by:, the first group checks for and creates the output

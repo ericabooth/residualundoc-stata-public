@@ -1,4 +1,4 @@
-*! version 1.1.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.1.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_apply: cross-sectional application of a single (national) theta
 *! across many units (e.g., states) in one year, with an optional benchmark
 *! comparison against a directly published residual estimate.
@@ -136,6 +136,10 @@ program define residualundoc_apply, rclass byable(recall)
             }
             drop `generate'`suf'
         }
+    }
+
+    if "`srcrse'" != "" & "`moe'" == "" {
+        di as text "note: srcrse() widens the interval from moe(); without moe() no interval is made."
     }
 
     // ---- Reduced-form estimate.
