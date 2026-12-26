@@ -203,7 +203,10 @@ error that explains the difference if you write `anchors(2023=0.61)` instead of
 
 **An anchor that implies `theta` outside (0,1).** If the published count exceeds
 the survey noncitizen count for that year and place, the identity
-`U = C - L` with `L >= 0` cannot produce it. Both `interp` and `apply` now warn.
+`U = C - L` with `L >= 0` cannot produce it. `interp` warns when
+this happens at any anchor. `apply` warns only when the single theta it uses falls
+outside (0,1), so compare the published count with the survey count for each place
+yourself.
 The usual cause is a geography or vintage mismatch between the anchor and the
 survey series, for example pairing a multi-county anchor with a single-county
 count.
