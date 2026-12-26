@@ -1,17 +1,14 @@
 v 3
-d residualundoc: Residual-method estimator of the undocumented (unauthorized) immigrant population.
+d residualundoc: estimate the undocumented immigrant population by the residual method
 d
-d Implements the residual method U = C - L (Warren, Warren & Zheng 2023): survey-
-d measured noncitizens C minus a reconstructed legal noncitizen population L.
-d Subcommands:
-d   interp       anchor interpolation of theta = U/C over time
-d   apply        cross-sectional: one theta across units (e.g. states), with
-d                optional benchmarking against a direct estimate and an ACS
-d                sampling confidence interval (srcrse() widens it into a
-d                robustness band)
-d   direct       Warren-style year-by-year reconstruction of L
-d   transport    transport a survey rate to a benchmark on the odds/logit/ratio scale
-d   triangulate  side-by-side comparison of residual-method sources at one year
+d residualundoc implements residual-method estimators of the undocumented
+d immigrant population, U = C - L, following Warren, Warren, and Zheng
+d (2023). Subcommands interpolate the undocumented share of noncitizens
+d between published anchor years, apply one share across units and compare
+d it with direct estimates, rebuild the legal noncitizen population year
+d by year, adjust a survey rate to a published benchmark rate, and compare
+d estimates from several sources for one year. It works on aggregated
+d counts, and a worked example do-file is included.
 d
 d Requires: Stata 15 or later.
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
