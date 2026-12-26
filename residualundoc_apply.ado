@@ -206,10 +206,11 @@ program define residualundoc_apply, rclass byable(recall)
             }
         }
         // ACS margins are 90% margins, so SE = moe/1.645 regardless of cilevel().
-        tempvar samprse
-        quietly gen double `samprse' = (`moe' / 1.645) / `ncvar' if `touse'
+        // The SEs are added as counts, so a count of zero has an interval too.
+        tempvar sampse
+        quietly gen double `sampse' = `theta' * `moe' / 1.645 if `touse'
         quietly gen double `generate'moe = ///
-            `z' * sqrt(`samprse'^2 + `srcv'^2) * `generate'undoc if `touse'
+            `z' * sqrt(`sampse'^2 + (`srcv' * `generate'undoc)^2) if `touse'
         quietly gen double `generate'lo = `generate'undoc - `generate'moe if `touse'
         quietly gen double `generate'hi = `generate'undoc + `generate'moe if `touse'
         if "`srcrse'" == "" {

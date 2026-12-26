@@ -86,6 +86,11 @@ program define residualundoc_direct, rclass byable(recall) sortpreserve
                 di as err "targetu() token '`tok'' must be year=value, both numbers"
                 exit 198
             }
+            foreach y0 of local tyears {
+                if `y0' == `yr' {
+                    di as text "note: targetu() gives year `yr' more than once; the first value is used."
+                }
+            }
             quietly count if `touse' & `yearvar' == `yr'
             if r(N) == 0 di as text "note: no row for target year `yr'; not used."
             local tyears  "`tyears' `yr'"
@@ -220,6 +225,11 @@ program define residualundoc_direct, rclass byable(recall) sortpreserve
         di as text "note: the years are not consecutive (`=strtrim("`gaps'")'). L moves across a gap with"
         di as text "      the flows of the later year only; add the missing years, or put the"
         di as text "      flows of the whole gap in the later year."
+    }
+
+    quietly summarize `yearvar' if `touse' & missing(`generate'L), meanonly
+    if r(N) > 0 {
+        di as text "note: an input is missing in " r(min) ", so L and the estimate are missing from that year on."
     }
 
     label variable `generate'L               "Reconstructed legal noncitizens L_t (Warren residual)"

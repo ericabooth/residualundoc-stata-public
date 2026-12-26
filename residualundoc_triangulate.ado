@@ -38,6 +38,8 @@ program define residualundoc_triangulate, rclass
             di as err "save() requires a filename"
             exit 198
         }
+        // a blank before the comma is not part of the name
+        mata: st_local("savefile", strtrim(st_local("savefile")))
         local savedta = (lower(substr(`"`macval(savefile)'"', -4, .)) == ".dta")
         // export delimited adds .csv to a name without an extension
         mata: st_local("saveext", pathsuffix(st_local("savefile")))

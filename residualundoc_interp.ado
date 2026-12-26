@@ -81,6 +81,11 @@ program define residualundoc_interp, rclass byable(recall) sortpreserve
             di as err "anchors() token '`tok'' has non-numeric value"
             exit 198
         }
+        foreach y0 of local years_ {
+            if `y0' == `yr' {
+                di as text "note: anchors() gives year `yr' more than once; the last value is used."
+            }
+        }
         local years_  "`years_' `yr'"
         local values_ "`values_' `vl'"
         local ++nA

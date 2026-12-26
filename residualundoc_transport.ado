@@ -49,7 +49,7 @@ program define residualundoc_transport, rclass byable(recall)
     gettoken av rest : rest, parse(" ")
     local ay = real("`ay'")
     local av = real("`av'")
-    if missing(`ay') | missing(`av') {
+    if missing(`ay') | missing(`av') | strtrim(`"`rest'"') != "" {
         di as err "anchor() must be 'year value' (e.g., anchor(2023 0.664))"
         exit 198
     }
