@@ -24,7 +24,7 @@ program define residualundoc_triangulate, rclass
     local savefile ""
     local saverep  ""
     if `"`macval(save)'"' != "" {
-        gettoken savefile saveopts : save, parse(",")
+        gettoken savefile saveopts : save, parse(",") qed(squoted)
         local saveopts = strtrim(`"`macval(saveopts)'"')
         if substr(`"`macval(saveopts)'"', 1, 1) == "," {
             local saveopts = strtrim(substr(`"`macval(saveopts)'"', 2, .))
@@ -38,8 +38,8 @@ program define residualundoc_triangulate, rclass
             di as err "save() requires a filename"
             exit 198
         }
-        // a blank before the comma is not part of the name
-        mata: st_local("savefile", strtrim(st_local("savefile")))
+        // a blank before the comma is not part of the name, unless it is quoted
+        if !`squoted' mata: st_local("savefile", strtrim(st_local("savefile")))
         local savedta = (lower(substr(`"`macval(savefile)'"', -4, .)) == ".dta")
         // export delimited adds .csv to a name without an extension
         mata: st_local("saveext", pathsuffix(st_local("savefile")))
