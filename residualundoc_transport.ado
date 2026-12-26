@@ -1,4 +1,4 @@
-*! version 1.0.0  2026-07-02  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_transport: rate transport between two populations, calibrated
 *! to a residual-method benchmark at one anchor year.
 *! -----------------------------------------------------------------------------
@@ -60,16 +60,6 @@ program define residualundoc_transport, rclass byable(recall)
         }
     }
 
-    foreach suf in transported_rate transported_kappa {
-        capture confirm variable `generate'`suf'
-        if !_rc {
-            if "`replace'" == "" {
-                di as err "`generate'`suf' exists; use -replace-"
-                exit 110
-            }
-            drop `generate'`suf'
-        }
-    }
     marksample touse
 
     quietly summarize `ratevar' if `touse' & `year' == `ay', meanonly
@@ -78,10 +68,32 @@ program define residualundoc_transport, rclass byable(recall)
         exit 2000
     }
     local r_a = r(mean)
+    if r(N) > 1 {
+        di as text "note: " r(N) " rows have year `ay'; the survey rate there is their unweighted mean, " %6.4f `r_a' "."
+    }
     if `r_a' <= 0 | `r_a' >= 1 {
         if "`scale'" != "ratio" {
             di as err "survey rate at anchor year (`r_a') outside (0,1); cannot use scale(`scale')"
             exit 198
+        }
+    }
+
+    local inputs "`ratevar' `year'"
+    // ---- replace must not drop a variable that this call reads.
+    foreach suf in transported_rate transported_kappa {
+        if `: list posof "`generate'`suf'" in inputs' {
+            di as err "`generate'`suf' is an input of this call and the name of an output; choose another generate()"
+            exit 198
+        }
+    }
+    foreach suf in transported_rate transported_kappa {
+        capture confirm variable `generate'`suf', exact
+        if !_rc {
+            if "`replace'" == "" {
+                di as err "`generate'`suf' exists; use -replace-"
+                exit 110
+            }
+            drop `generate'`suf'
         }
     }
 

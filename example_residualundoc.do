@@ -104,7 +104,7 @@ list geo year noncitizen_total u_pew_undoc u_mpi_undoc u_cms_undoc ///
 *     national theta to every unit's noncitizen count in a single year, and
 *     benchmark against a directly published state residual estimate. Calibrating
 *     theta to the sum of the direct estimates makes the totals match by
-*     construction, so the per-unit gap is purely the cost of a uniform theta.
+*     construction, so the per-unit gap is the cost of a uniform theta.
 * -------------------------------------------------------------------------------
 
 di as text _n "==================== Cross-section: apply one theta across states (2024) ===================="
@@ -188,6 +188,10 @@ quietly gen double dhs_deaths   = .
 quietly replace dhs_arrivals = 1050000 if `us_row'
 quietly replace dhs_natz     =  720000 if `us_row'
 quietly replace dhs_deaths   =  190000 if `us_row'
+* The panel has no 2020 row, so the 2021 row holds the flows of 2020 and 2021.
+foreach v in dhs_arrivals dhs_natz dhs_deaths {
+    quietly replace `v' = 2 * `v' if `us_row' & year == 2021
+}
 
 di as text _n "==================== U.S. direct Warren-style residual ===================="
 residualundoc direct year noncitizen_total if geo == "United States",         ///
@@ -199,8 +203,8 @@ residualundoc direct year noncitizen_total if geo == "United States",         //
 list year noncitizen_total u_dir_L u_dir_undoc u_dir_emigration_used ///
     if geo == "United States" & inlist(year, 2010, 2015, 2019, 2023, 2024), sep(0) noobs
 
-* A do-file tempvar lives until the do-file ends, so it would ride along into
-* the saved panel below as __000000; drop it once it has served its purpose.
+* A do-file tempvar lives until the do-file ends, so drop it before
+* the panel is saved below.
 drop `us_row'
 
 * Sanity check: U_hat should match the Pew anchors at target years by construction.
@@ -253,7 +257,7 @@ preserve
     list agegrp noncit_count cell_undoc nc_unins_rate cell_ins_transported_rate cell_uninsured, ///
         sep(0) noobs abbrev(16)
     di as text "note: the undocumented-count SE is theta times the noncitizen-count SE from" ///
-        _n "      -svy: total- above; carry that through for cell-level uncertainty."
+        _n "      -svy: total- above."
 restore
 
 * -------------------------------------------------------------------------------

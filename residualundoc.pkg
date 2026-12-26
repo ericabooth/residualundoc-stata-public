@@ -3,7 +3,7 @@ d residualundoc: Residual-method estimator of the undocumented (unauthorized) im
 d
 d Implements the residual method U = C - L (Warren, Warren & Zheng 2023): survey-
 d measured noncitizens C minus a reconstructed legal noncitizen population L.
-d Five subcommands in one command:
+d Subcommands:
 d   interp       anchor interpolation of theta = U/C over time
 d   apply        cross-sectional: one theta across units (e.g. states), with
 d                optional benchmarking against a direct estimate and an ACS
@@ -17,7 +17,7 @@ d Requires: Stata 15 or later.
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support:  eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261226
+d Distribution-Date: 20261227
 f residualundoc.ado
 f residualundoc_interp.ado
 f residualundoc_apply.ado

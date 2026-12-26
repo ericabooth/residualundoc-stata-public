@@ -1,4 +1,4 @@
-*! version 1.1.4  2026-12-25  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.1.5  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc: residual-method estimator of the undocumented population.
 *! -----------------------------------------------------------------------------
 *! Implements a family of residual-method estimators of the undocumented
@@ -37,13 +37,16 @@
 program define residualundoc, rclass byable(onecall)
     version 15.0
 
-    // 1.1.1: byable(onecall), so the documented
-    //   bysort group: residualundoc interp ...
-    // reaches residualundoc_interp with its by prefix (1.1.0 stopped with
-    // r(190), "may not be combined with by").  by: is supported for interp
-    // only; the other subcommands work on one series or cross-section.
+    // byable(onecall) passes the by prefix to residualundoc_interp.  by: is
+    // supported for interp only; the other subcommands work on one series or
+    // cross-section.
     gettoken subcmd 0 : 0, parse(" ,")
     local subcmd = strtrim(`"`subcmd'"')
+    if `"`subcmd'"' == "" {
+        di as err "specify a subcommand (interp, apply, direct, transport, or " ///
+            "triangulate), or a year variable and a noncitizen variable"
+        exit 198
+    }
     local known "interp apply direct transport triangulate"
     if !`: list subcmd in known' {
         // No recognized subcommand -> default to -interp-.

@@ -1,6 +1,6 @@
 # residualundoc
 
-A small Stata package for estimating the undocumented (unauthorized) immigrant
+A Stata package for estimating the undocumented (unauthorized) immigrant
 population with the residual method of Warren, Warren, and Zheng (2023). The
 package implements the estimators in Booth (2026), and this README states each
 equation next to the subcommand that computes it.
@@ -31,9 +31,8 @@ theta(g,t) = U(g,t) / C(g,t) = 1 - L(g,t)/C(g,t)
 Every component that moves `L` from one year to the next is a small fraction of
 the stock, and `C` also changes gradually, so `theta` is slow-moving. Over
 2010-2023 the Pew national series implies a `theta` drifting from 0.51 to 0.61,
-about three-quarters of a percentage point a year. That smoothness is what makes
-the whole approach work: if `theta` is known at a few points, its value nearby is
-well approximated.
+about three-quarters of a percentage point a year. If `theta` is known at a few points, linear interpolation approximates it
+between them.
 
 **3. The reduced-form estimator.** Set `theta` from a published anchor value `P`
 at anchor year `a`, then multiply:
@@ -57,7 +56,7 @@ theta_nat   = sum_s P(s) / sum_s C(s)
 ```
 
 Calibrating `theta_nat` to the sum of the published estimates makes the totals
-match by construction, so the per-unit gap is purely the cost of assuming `theta`
+match by construction, so the per-unit gap is the cost of assuming `theta`
 is uniform across units. Agreement is summarized by the share of units within a
 tolerance and by the index of dissimilarity:
 
@@ -69,9 +68,8 @@ D = 0.5 * sum_g |U_hat(g) - direct(g)| / sum_g direct(g)
 unit relative to the directly published estimates.
 → **`residualundoc apply`** (returns `r(theta)`, `r(dissimilarity)`, `r(within_share)`).
 
-**5. Rate transport on the odds scale.** To carry a survey-observable rate (for
-example the ACS noncitizen uninsured rate `r_NC`) to the undocumented level, fix
-a calibration constant at one anchor year where a benchmark rate `r_U(a)` is
+**5. Rate transport on the odds scale.** To adjust a survey rate (for example the ACS noncitizen uninsured rate `r_NC`)
+to the undocumented level, fix a calibration constant at one anchor year where a benchmark rate `r_U(a)` is
 published, then apply it to other years or places:
 
 ```
@@ -89,8 +87,7 @@ reproduces the benchmark exactly at the anchor year.
 algebra written additively, `ratio` multiplies the rate by a constant, capped at
 1, and is kept for comparison).
 
-**6. Direct year-by-year reconstruction.** Rather than borrowing `theta`, rebuild
-`L` from its demographic parts and take the residual:
+**6. Direct year-by-year reconstruction.** Rebuild `L` from its demographic parts and take the residual:
 
 ```
 L(t)     = L(t-1) + arrivals(t) - naturalizations(t) - deaths(t) - emigration(t)
@@ -122,8 +119,7 @@ adjustment and the emigration-and-coverage reconciliation. It does not re-derive
 them, and it does not expose them between anchors. Composing the residual from
 DHS administrative stocks instead yields roughly half the published totals,
 because the administrative legal stock exceeds the survey-resident legal
-population. Borrowing `theta` is the deliberate choice to inherit that
-reconciliation rather than rebuild it.
+population. Using a published `theta` keeps that reconciliation.
 
 ## Install
 
@@ -192,9 +188,7 @@ Run `example_residualundoc.do` for a self-contained tour of all five subcommands
 plus the ACS PUMS integration pattern. It uses simulated data and needs no
 Census API key or external download.
 
-## Two ways to get a wrong answer
-
-The command checks for both.
+## Inputs to check
 
 **Passing a share where a count belongs.** `anchors()` and `published()` take
 published undocumented **counts**, not `theta` itself. `interp` stops with an
@@ -211,9 +205,9 @@ The usual cause is a geography or vintage mismatch between the anchor and the
 survey series, for example pairing a multi-county anchor with a single-county
 count.
 
-One behavior that is intended but worth knowing: with a single anchor and the
-default `tails(flat)`, `theta` is held constant at the anchor value and carried
-across every year in the sample, so the estimate simply tracks the survey count.
+With a single anchor and the
+default `tails(flat)`, `theta` is held constant at the anchor value for
+every year in the sample, so the estimate moves in proportion to the survey count.
 That is a constant-ratio extrapolation, not an interpolation. With two or more
 anchors, `tails(linear)` extrapolates the trend beyond them instead.
 `tails(missing)` leaves years outside the anchor range empty, and so does
@@ -259,6 +253,11 @@ The paper citation for this work is:
 Booth, Eric A. (2026) "Estimating State Undocumented Populations from Published Survey Tables: A Reduced-Form Residual Method for Applied Policy Work" _Munich Personal RePEc Archive Paper No. 130290._ Available: https://github.com/ericabooth/residualundoc-stata-public/blob/main/Booth2026_manuscript_residual_undocumented.pdf
 
 ## Changes
+
+- **1.1.5** (2026-12-27): `apply` calibrates `theta` on the units that have a
+  published value and notes how many do not. `direct` works on one row per year and
+  names gaps between years. `replace` drops only variables with the exact output
+  names.
 
 - **1.1.4** (2026-12-25): when `interp` stops, it leaves no new variables in the
   data, so you can run the corrected command with the same `generate()`.

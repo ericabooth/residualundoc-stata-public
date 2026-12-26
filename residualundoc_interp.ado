@@ -1,4 +1,4 @@
-*! version 1.0.4  2026-12-25  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.5  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_interp: anchor-interpolation implementation of the residual
 *! method for estimating the undocumented population.
 *! -----------------------------------------------------------------------------
@@ -24,16 +24,8 @@
 *!
 *! For panel data with multiple groups, run once per group with -if- or use
 *! -bysort group: residualundoc interp ...-.
-*! 1.0.1: by-safe.  Under by:, the first group creates the output variables
-*! and later groups fill their own rows; the fill-forward/backward passes no
-*! longer read across rows outside the estimation sample (another group, or
-*! rows excluded by if/in).
-*! 1.0.2: r(anchor_years) and r(anchor_values) carry no leading space; an
-*! empty estimation sample (outside by:) stops with error 2000 and a message
-*! instead of an internal ipolate error.
-*! 1.0.4: when the anchor identity check stops the command, the output
-*! variables are removed, so the corrected command runs without -replace-.  A
-*! note names anchor years that the data do not have.
+*! Under by:, the first group creates the output variables and later groups fill
+*! their own rows.  Fills use only rows of the estimation sample.
 *! -----------------------------------------------------------------------------
 
 program define residualundoc_interp, rclass byable(recall)
@@ -131,10 +123,18 @@ program define residualundoc_interp, rclass byable(recall)
     //      variables; later groups only fill their own rows.
     local first = (!_by() | _byindex() == 1)
 
+    // ---- replace must not drop a variable that this call reads.
+    foreach suf in theta undoc lawful published at_anchor pct_pop {
+        if inlist("`generate'`suf'", "`yearvar'", "`ncvar'", "`pop'") {
+            di as err "`generate'`suf' is an input of this call and the name of an output; choose another generate()"
+            exit 198
+        }
+    }
+
     // ---- Build variable list under a temporary touse; drop existing outputs.
     if `first' {
         foreach suf in theta undoc lawful published at_anchor pct_pop {
-            capture confirm variable `generate'`suf'
+            capture confirm variable `generate'`suf', exact
             if !_rc {
                 if "`replace'" == "" {
                     di as err "`generate'`suf' exists; use -replace-"
@@ -270,6 +270,8 @@ program define residualundoc_interp, rclass byable(recall)
     }
     else if "`tails'" == "linear" & `nA' >= 2 {
         // Linear extrapolation from the two nearest anchor values on each end.
+        // Two different anchor years are needed for a slope.
+        local n_usable = cond(`ya_min' < `ya_max', 2, 1)
         // Second-lowest anchor year.
         quietly summarize `yearvar' if `touse' & `generate'at_anchor == 1 & `yearvar' > `ya_min', meanonly
         local y2 = r(min)
@@ -301,11 +303,11 @@ program define residualundoc_interp, rclass byable(recall)
         local theta_ymax = `v_max' / `nc_ymax'
         local slope_head = (`theta_y2' - `theta_ymin') / (`y2' - `ya_min')
         local slope_tail = (`theta_ymax' - `theta_ym1') / (`ya_max' - `ym1')
-        quietly replace `generate'theta = `theta_ymin' + `slope_head' * (`yearvar' - `ya_min') ///
+        if `n_usable' >= 2 quietly replace `generate'theta = `theta_ymin' + `slope_head' * (`yearvar' - `ya_min') ///
             if `touse' & missing(`generate'theta) & `yearvar' < `ya_min'
-        quietly replace `generate'theta = `theta_ymax' + `slope_tail' * (`yearvar' - `ya_max') ///
+        if `n_usable' >= 2 quietly replace `generate'theta = `theta_ymax' + `slope_tail' * (`yearvar' - `ya_max') ///
             if `touse' & missing(`generate'theta) & `yearvar' > `ya_max'
-        di as text "note: tails(linear) extrapolated theta beyond anchor range " ///
+        if `n_usable' >= 2 di as text "note: tails(linear) extrapolated theta beyond anchor range " ///
             "[" `ya_min' ", " `ya_max' "]. Interpret extrapolated years with caution."
     }
     // "missing" -> leave gaps.

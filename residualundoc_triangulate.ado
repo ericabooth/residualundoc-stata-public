@@ -1,4 +1,4 @@
-*! version 1.0.1  2026-11-09  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.2  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_triangulate: side-by-side residual-method comparison at a
 *! single year. Handy for reporting the Pew/MPI/CMS 2023 range together with
 *! your own workflow estimate.
@@ -13,10 +13,6 @@
 *! is the estimate from your own -residualundoc interp- run.
 *! save() writes a Stata dataset when the filename ends in .dta and a CSV
 *! (export delimited; .csv is added when there is no extension) otherwise.
-*! 1.0.1: save() quotes the filename (spaces and accented characters work),
-*! picks the writer from the extension (1.0.0 wrote CSV text into a .dta),
-*! accepts a replace suboption, and reports a failed write instead of
-*! silently falling back to -save-.
 *! -----------------------------------------------------------------------------
 
 program define residualundoc_triangulate, rclass
@@ -61,6 +57,11 @@ program define residualundoc_triangulate, rclass
         }
         local nm = substr(`"`tok'"', 1, `eqpos' - 1)
         local vl = substr(`"`tok'"', `eqpos' + 1, .)
+        capture confirm number `vl'
+        if _rc | `"`nm'"' == "" {
+            di as err "sources() token '`tok'' must be name=value with a numeric value"
+            exit 198
+        }
         local names  `"`names' `nm'"'
         local values `"`values' `vl'"'
         local ++nS
@@ -101,8 +102,8 @@ program define residualundoc_triangulate, rclass
     return scalar min         = `vmin'
     return scalar max         = `vmax'
     return scalar spread_pct  = 100 * (`vmax' / `vmin' - 1)
-    return local  sources      `"`names'"'
-    return local  values       `"`values'"'
+    return local  sources      `"`=strtrim(`"`names'"')'"'
+    return local  values       `"`=strtrim(`"`values'"')'"'
     if `workflow' > -1e29 return scalar workflow = `workflow'
 
     if `"`savefile'"' != "" {

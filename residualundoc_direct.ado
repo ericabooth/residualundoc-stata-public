@@ -1,4 +1,4 @@
-*! version 1.0.0  2026-07-02  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.0.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_direct: Warren-style direct year-by-year residual construction.
 *! -----------------------------------------------------------------------------
 *! Implements the residual accounting of Warren, Warren & Zheng (2023) directly.
@@ -39,34 +39,25 @@ program define residualundoc_direct, rclass byable(recall)
     local ncvar   `2'
     if "`generate'" == "" local generate "u_"
 
-    foreach suf in L undoc emigration_used arrivals_adj nc_adj {
-        capture confirm variable `generate'`suf'
-        if !_rc {
-            if "`replace'" == "" {
-                di as err "`generate'`suf' exists; use -replace-"
-                exit 110
-            }
-            drop `generate'`suf'
-        }
-    }
-
     marksample touse
     tempvar sortkey
-    gen long `sortkey' = _n
-    sort `yearvar' `sortkey'
-
-    // Undercount adjustment applies to both arrivals and the C count itself.
-    quietly gen double `generate'arrivals_adj = `arrivals'
-    quietly gen double `generate'nc_adj       = `ncvar'
-    if "`undercount'" != "" {
-        quietly replace `generate'arrivals_adj = `arrivals' * (1 + `undercount')
-        quietly replace `generate'nc_adj       = `ncvar'    * (1 + `undercount')
+    quietly gen long `sortkey' = _n
+    quietly count if `touse'
+    if r(N) == 0 {
+        di as err "residualundoc direct: no observations in the estimation sample"
+        exit 2000
     }
-
-    quietly gen double `generate'L              = .
-    quietly gen double `generate'undoc          = .
-    quietly gen double `generate'emigration_used = .
-
+    // One series at a time: the recursion needs one row per year.
+    tempvar nyr
+    quietly bysort `touse' `yearvar' (`sortkey'): gen long `nyr' = _N
+    quietly count if `touse' & `nyr' > 1
+    local ndup = r(N)
+    sort `sortkey'
+    if `ndup' {
+        di as err "residualundoc direct works on one series, and some years have more than one row;"
+        di as err "choose one geography or group with -if-"
+        exit 459
+    }
     // Parse -targetu()- into parallel locals.
     local tyears  ""
     local tvalues ""
@@ -84,11 +75,56 @@ program define residualundoc_direct, rclass byable(recall)
             }
             local yr = substr(`"`tok'"', 1, `eqpos' - 1)
             local vl = substr(`"`tok'"', `eqpos' + 1, .)
+            capture confirm number `yr'
+            local rc = _rc
+            capture confirm number `vl'
+            if `rc' | _rc {
+                di as err "targetu() token '`tok'' must be year=value, both numbers"
+                exit 198
+            }
+            quietly count if `touse' & `yearvar' == `yr'
+            if r(N) == 0 di as text "note: no row for target year `yr'; not used."
             local tyears  "`tyears' `yr'"
             local tvalues "`tvalues' `vl'"
             local ++nT
         }
     }
+
+    if "`emigration'" != "" & `nT' > 0 {
+        di as text "note: emigration() is given, so targetu() can set only the first year."
+    }
+    local inputs "`yearvar' `ncvar' `arrivals' `natz' `deaths' `emigration' `undercount'"
+    // ---- replace must not drop a variable that this call reads.
+    foreach suf in L undoc emigration_used arrivals_adj nc_adj {
+        if `: list posof "`generate'`suf'" in inputs' {
+            di as err "`generate'`suf' is an input of this call and the name of an output; choose another generate()"
+            exit 198
+        }
+    }
+    foreach suf in L undoc emigration_used arrivals_adj nc_adj {
+        capture confirm variable `generate'`suf', exact
+        if !_rc {
+            if "`replace'" == "" {
+                di as err "`generate'`suf' exists; use -replace-"
+                exit 110
+            }
+            drop `generate'`suf'
+        }
+    }
+
+    sort `yearvar' `sortkey'
+
+    // Undercount adjustment applies to both arrivals and the C count itself.
+    quietly gen double `generate'arrivals_adj = `arrivals'
+    quietly gen double `generate'nc_adj       = `ncvar'
+    if "`undercount'" != "" {
+        quietly replace `generate'arrivals_adj = `arrivals' * (1 + `undercount')
+        quietly replace `generate'nc_adj       = `ncvar'    * (1 + `undercount')
+    }
+
+    quietly gen double `generate'L              = .
+    quietly gen double `generate'undoc          = .
+    quietly gen double `generate'emigration_used = .
 
     // ---- Rolling recursion over ascending years in the touse subset.
     quietly levelsof `yearvar' if `touse', local(yrs)
@@ -116,8 +152,10 @@ program define residualundoc_direct, rclass byable(recall)
         if `touse' & `yearvar' == `y0'
 
     local prevY `y0'
+    local gaps ""
     foreach y of local yrs {
         if "`y'" == "`y0'" continue
+        if `y' != `prevY' + 1 local gaps "`gaps' `prevY'-`y'"
         // Gather this-year components.
         quietly summarize `generate'arrivals_adj if `touse' & `yearvar' == `y', meanonly
         local A = r(mean)
@@ -174,6 +212,12 @@ program define residualundoc_direct, rclass byable(recall)
         local prevY `y'
     }
 
+    if "`gaps'" != "" {
+        di as text "note: the years are not consecutive (`=strtrim("`gaps'")'). L moves across a gap with"
+        di as text "      the flows of the later year only; add the missing years, or put the"
+        di as text "      flows of the whole gap in the later year."
+    }
+
     label variable `generate'L               "Reconstructed legal noncitizens L_t (Warren residual)"
     label variable `generate'undoc           "Estimated undocumented U_t = C_t^{adj} - L_t"
     label variable `generate'emigration_used "Emigration used at each step (supplied or target-derived)"
@@ -184,12 +228,13 @@ program define residualundoc_direct, rclass byable(recall)
     drop `sortkey'
 
     quietly count if `touse'
+    local nrows = r(N)
     di as text "residualundoc direct: L reconstructed for " as result r(N) ///
         as text " rows; L_" as result "`y0'" as text " = " as result %14.0fc `l0_used' ///
         as text (cond("`emigration'" == "" & `nT' > 0, ", emigration derived from `nT' target(s)", ""))
 
     return scalar L0    = `l0_used'
-    return scalar N     = r(N)
+    return scalar N     = `nrows'
     return local  y0     `"`y0'"'
     return scalar Nanchors = `nT'
 end

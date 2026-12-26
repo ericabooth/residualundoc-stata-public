@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.1.4  2026-12-25}{...}
+{* *! version 1.1.5  2026-12-27}{...}
 {title:Title}
 
 {p2colset 5 26 26 2}{...}
@@ -57,8 +57,8 @@ years and geographies; each implicitly pins {it:theta} at those years.
 {cmd:residualundoc interp} imports {it:theta} from a residual-method source
 at anchor years, linearly interpolates between them, and computes
 {it:U-hat_t} = {it:theta_t} * {it:C_t}. This
-reproduces the source's published values exactly at anchor years and lets ACS
-noncitizen movement carry between-anchor and beyond-anchor variation.
+reproduces the source's published values exactly at anchor years and makes the estimates
+follow the ACS noncitizen count between and beyond the anchors.
 
 {pstd}
 {cmd:residualundoc apply} is the cross-sectional counterpart: it applies a single
@@ -137,7 +137,7 @@ output variables group by group with the same {opt anchors()}.  {cmd:by:} is
 supported for {cmd:interp} only.  Interpolation, the tails, and
 {cmd:interpolate(nearest)} use only rows in the estimation sample, so rows of
 other groups or rows excluded by {cmd:if}/{cmd:in} never feed a group's
-values.  The {cmd:by:} form needs version 1.1.1 or newer.
+values.  
 
 
 {marker apply}{...}
@@ -159,12 +159,14 @@ values.  The {cmd:by:} form needs version 1.1.1 or newer.
 {synopt:{opt tol:erance(#)}}Percent tolerance for the "within" diagnostic (default 10).{p_end}
 {synopt:{opth moe(varname)}}ACS 90% margin of error on the noncitizen count; adds an ACS sampling confidence interval on {it:U-hat}.{p_end}
 {synopt:{opt src:rse(# | varname)}}Optional source-spread relative SE that WIDENS the sampling interval into a robustness band (not a formal CI); reporting the source min-max range separately is usually preferable.{p_end}
-{synopt:{opt cil:evel(#)}}Confidence level for the interval (default 90).{p_end}
+{synopt:{opt cil:evel(#)}}Confidence level for the interval, from 10 to 99.99 (default 90).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
 
 {p 4 6 2}
-Give exactly one of {opt theta()}, {opt published()}, or {opt direct()}.
+Give exactly one of {opt theta()}, {opt published()}, or {opt direct()}.  Units with a
+missing published or direct value get an estimate but are left out of the
+calibration and of the comparison, and a note gives their number.
 
 {pstd}
 Output variables (default prefix {cmd:u_}): {cmd:u_undoc} always; when
@@ -197,8 +199,14 @@ or {it:derived} so that {it:U_t} equals a target value in one or
 more anchor years (Warren's "derive emigration from ACS" innovation, generalized
 here to any year with a published residual-method anchor). If neither is given,
 emigration is treated as zero. With {opt targetu()}, emigration is also zero in
-years that have no target, and a target for the first year replaces {opt l0()} (a
-note is printed).
+years that have no target, and a target for the first year replaces {opt l0()} (a note is printed).
+When {opt emigration()} is also given, {opt targetu()} sets only the first year.
+
+{pstd}
+The command works on one series: it stops when a year has more than one row in
+the estimation sample.  When the years are not consecutive, a note names each gap,
+because {it:L} moves across the gap with the flows of the later year only.  Put the
+flows of the whole gap in the later year, or add the missing years.
 
 {synoptset 26 tabbed}{...}
 {synopthdr}
@@ -251,6 +259,10 @@ Example: {cmd:anchor(2023 0.664)}.{p_end}
 Output variables (default prefix {cmd:u_}): {cmd:u_transported_rate}, the rate
 transported to the benchmark, and {cmd:u_transported_kappa}, the calibration
 constant (the same value on every row).
+
+{pstd}
+When several rows have the anchor year, the survey rate at the anchor is
+their unweighted mean, and a note says so.
 
 {pstd}
 Odds- and logit-scale transports are algebraically equivalent and keep the
@@ -328,9 +340,9 @@ cell level, then apply {it:theta} and transport the rate:
 
 {pstd}
 The undocumented-count standard error is {it:theta} times the noncitizen-count
-standard error from {cmd:svy: total}; carry it through for cell-level uncertainty.
-Detail and uncertainty grow together, so this path is worth it for a subgroup or
-sub-state number and not for a statewide total the tables already pin down. See
+standard error from {cmd:svy: total}. Smaller cells have
+larger standard errors, so use this path for a subgroup or sub-state number, not for
+a statewide total that the published tables already give. See
 Section 5b of {cmd:example_residualundoc.do} for a runnable version on simulated
 microdata.
 
@@ -422,8 +434,8 @@ legal status; it works from aggregated survey and administrative inputs.
 
 {pstd}
 The interpolation is on {it:theta}, not on the {it:count}. This preserves
-the residual identity at anchor years and lets ACS noncitizen movement carry
-the between-anchor variation. If a caller wants to fix {it:U} at anchor years
+the residual identity at anchor years and makes the estimates follow the ACS
+noncitizen count between anchors. If a caller wants to fix {it:U} at anchor years
 but interpolate the raw count across years, that is not what this command
 does; use {help ipolate} on the count directly.
 

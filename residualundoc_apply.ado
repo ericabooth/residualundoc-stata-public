@@ -1,4 +1,4 @@
-*! version 1.1.0  2026-07-03  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 1.1.1  2026-12-27  Eric A. Booth, Sr Researcher, Texas 2036
 *! residualundoc_apply: cross-sectional application of a single (national) theta
 *! across many units (e.g., states) in one year, with an optional benchmark
 *! comparison against a directly published residual estimate.
@@ -62,14 +62,27 @@ program define residualundoc_apply, rclass byable(recall)
     local outs undoc
     if "`direct'" != "" local outs "`outs' diff pct"
     if "`moe'" != ""    local outs "`outs' moe lo hi"
-    foreach suf of local outs {
-        capture confirm variable `generate'`suf'
-        if !_rc {
-            if "`replace'" == "" {
-                di as err "`generate'`suf' exists; use -replace-"
-                exit 110
+    // ---- Options are checked before any existing output is dropped.
+    if `cilevel' < 10 | `cilevel' > 99.99 {
+        di as err "cilevel() must be between 10 and 99.99"
+        exit 198
+    }
+    if "`srcrse'" != "" {
+        capture confirm number `srcrse'
+        if _rc {
+            capture confirm numeric variable `srcrse', exact
+            if _rc {
+                di as err "srcrse() must be a number or a numeric variable"
+                exit 198
             }
-            drop `generate'`suf'
+        }
+    }
+    local inputs "`ncvar' `published' `direct' `moe' `srcrse'"
+    // ---- replace must not drop a variable that this call reads.
+    foreach suf of local outs {
+        if `: list posof "`generate'`suf'" in inputs' {
+            di as err "`generate'`suf' is an input of this call and the name of an output; choose another generate()"
+            exit 198
         }
     }
     marksample touse
@@ -84,9 +97,21 @@ program define residualundoc_apply, rclass byable(recall)
     // ---- Determine theta.
     if "`published'" != "" | "`direct'" != "" {
         local calvar = cond("`published'" != "", "`published'", "`direct'")
+        // Both sums use the same units: those with a published value.
+        quietly count if `touse' & missing(`calvar')
+        local nmiss = r(N)
+        local nused = `nunits' - `nmiss'
+        if `nused' == 0 {
+            di as err "`calvar' is missing for every unit; cannot calibrate theta"
+            exit 2000
+        }
+        if `nmiss' > 0 {
+            di as text "note: `calvar' is missing for `nmiss' of `nunits' units; " ///
+                "theta uses the other `nused'."
+        }
         quietly summarize `calvar' if `touse', meanonly
         local sump = r(sum)
-        quietly summarize `ncvar' if `touse', meanonly
+        quietly summarize `ncvar' if `touse' & !missing(`calvar'), meanonly
         local sumc = r(sum)
         if `sumc' == 0 {
             di as err "sum of `ncvar' is zero; cannot calibrate theta"
@@ -100,6 +125,17 @@ program define residualundoc_apply, rclass byable(recall)
     }
     if `theta' <= 0 | `theta' >= 1 {
         di as text "note: theta = " %6.4f `theta' " is outside (0,1); proceeding anyway."
+    }
+
+    foreach suf of local outs {
+        capture confirm variable `generate'`suf', exact
+        if !_rc {
+            if "`replace'" == "" {
+                di as err "`generate'`suf' exists; use -replace-"
+                exit 110
+            }
+            drop `generate'`suf'
+        }
     }
 
     // ---- Reduced-form estimate.
@@ -127,14 +163,14 @@ program define residualundoc_apply, rclass byable(recall)
         di as text _n "residualundoc apply: theta=" as result %6.4f `theta' ///
             as text " (`thetasrc'), units=" as result `nunits'
         di as text "  within +/-" as result `tolerance' as text "% of direct: " ///
-            as result `nwithin' as text " of " as result `nunits'
+            as result `nwithin' as text " of " as result `nused'
         di as text "  index of dissimilarity D=" as result %5.3f `D' ///
             as text " (" as result %4.1f 100 * `D' as text ///
             "% of the total assigned to the wrong unit vs direct)"
 
         return scalar dissimilarity  = `D'
         return scalar within_tol     = `nwithin'
-        return scalar within_share   = `nwithin' / `nunits'
+        return scalar within_share   = `nwithin' / `nused'
         return scalar tolerance      = `tolerance'
     }
     else {
