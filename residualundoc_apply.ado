@@ -161,7 +161,8 @@ program define residualundoc_apply, rclass byable(recall)
         quietly summarize `direct' if `touse', meanonly
         local sumdir = r(sum)
         local D = 0.5 * `sumabs' / `sumdir'
-        quietly count if `touse' & abs(`generate'pct) <= `tolerance' & !missing(`generate'pct)
+        // 110 against 100 is 10.000000000000009 in double precision; it is within 10
+        quietly count if `touse' & abs(`generate'pct) <= `tolerance' + 1e-9 & !missing(`generate'pct)
         local nwithin = r(N)
 
         di as text _n "residualundoc apply: theta=" as result %6.4f `theta' ///
