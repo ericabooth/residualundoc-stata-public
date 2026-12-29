@@ -1,15 +1,17 @@
 # residualundoc
 
-A Stata package for estimating the undocumented (unauthorized) immigrant
-population with the residual method of Warren, Warren, and Zheng (2023). The
-package implements the estimators in Booth (2026), and this README states each
-equation next to the subcommand that computes it.
+`residualundoc` estimates the undocumented (unauthorized) immigrant population in
+Stata with the residual method of Warren, Warren, and Zheng (2023). It implements
+the estimators in Booth (2026). The next section gives each equation and the
+subcommand that computes it.
 
 ## The method in equations
 
 Notation: `g` indexes geography, `t` indexes year, `a` indexes an anchor year.
 
-**1. The residual identity.** The undocumented population is what remains after
+### 1. The residual identity
+
+The undocumented population is what remains after
 subtracting the legal noncitizen population from the survey-measured noncitizen
 population:
 
@@ -22,7 +24,9 @@ undercount by the anchor source). `L` is a stock each source rolls forward from
 administrative records: lawful admissions, naturalizations, deaths, and
 emigration.
 
-**2. The undocumented share of noncitizens.** Divide through by `C`:
+### 2. The undocumented share of noncitizens
+
+Divide through by `C`:
 
 ```
 theta(g,t) = U(g,t) / C(g,t) = 1 - L(g,t)/C(g,t)
@@ -31,10 +35,12 @@ theta(g,t) = U(g,t) / C(g,t) = 1 - L(g,t)/C(g,t)
 Every component that moves `L` from one year to the next is a small fraction of
 the stock, and `C` also changes gradually, so `theta` is slow-moving. Over
 2010-2023 the Pew national series implies a `theta` drifting from 0.51 to 0.61,
-about three-quarters of a percentage point a year. If `theta` is known at a few points, linear interpolation approximates it
-between them.
+about three-quarters of a percentage point a year. If `theta` is known at a few
+points, linear interpolation approximates it between them.
 
-**3. The reduced-form estimator.** Set `theta` from a published anchor value `P`
+### 3. The reduced-form estimator
+
+Set `theta` from a published anchor value `P`
 at anchor year `a`, then multiply:
 
 ```
@@ -45,9 +51,12 @@ L_hat(g,t) = C(g,t) - U_hat(g,t)
 
 By construction `U_hat` reproduces the published value exactly at every anchor.
 Between and beyond anchors it follows the observed survey count.
-→ **`residualundoc interp`** (interpolates `theta` between anchor years).
+`residualundoc interp` computes this estimator and interpolates `theta` between
+anchor years.
 
-**4. The cross-sectional application.** For a single year with only a national
+### 4. The cross-sectional application
+
+For a single year with only a national
 anchor, apply one `theta` to every unit:
 
 ```
@@ -65,12 +74,14 @@ D = 0.5 * sum_g |U_hat(g) - direct(g)| / sum_g direct(g)
 ```
 
 `D` is the share of the total the single-`theta` shortcut assigns to the wrong
-unit relative to the directly published estimates.
-→ **`residualundoc apply`** (returns `r(theta)`, `r(dissimilarity)`, `r(within_share)`).
+unit relative to the directly published estimates. `residualundoc apply` does
+this step and returns `r(theta)`, `r(dissimilarity)`, and `r(within_share)`.
 
-**5. Rate transport on the odds scale.** To adjust a survey rate (for example the ACS noncitizen uninsured rate `r_NC`)
-to the undocumented level, fix a calibration constant at one anchor year where a benchmark rate `r_U(a)` is
-published, then apply it to other years or places:
+### 5. Rate transport on the odds scale
+
+To adjust a survey rate (for example the ACS noncitizen uninsured rate `r_NC`)
+to the undocumented level, fix a calibration constant at one anchor year where a
+benchmark rate `r_U(a)` is published, then apply it to other years or places:
 
 ```
 odds(r)    = r / (1 - r)
@@ -79,28 +90,32 @@ r_hat_U(t) = kappa * odds(r_NC(t)) / (1 + kappa * odds(r_NC(t)))
 ```
 
 and the counts follow as `U_unins = U_hat * r_hat_U` and
-`U_ins = U_hat - U_unins`. The odds scale is used rather than a constant
-multiplier because a multiplier can push a rate above 1; the odds transform stays
-inside (0,1), treats the insured and uninsured shares symmetrically, and
-reproduces the benchmark exactly at the anchor year.
-→ **`residualundoc transport`** (`scale(odds|logit|ratio)`; `logit` is the same
-algebra written additively, `ratio` multiplies the rate by a constant, capped at
-1, and is kept for comparison).
+`U_ins = U_hat - U_unins`. The method uses the odds scale because a constant
+multiplier can push a rate above 1. The odds transform stays inside (0,1), treats
+the insured and uninsured shares symmetrically, and reproduces the benchmark
+exactly at the anchor year.
 
-**6. Direct year-by-year reconstruction.** Rebuild `L` from its demographic parts and take the residual:
+`residualundoc transport` does this step, with `scale(odds|logit|ratio)`. `logit`
+is the same algebra written additively. `ratio` multiplies the rate by a
+constant, capped at 1, and is kept for comparison.
+
+### 6. Direct year-by-year reconstruction
+
+Rebuild `L` from its demographic parts and take the residual:
 
 ```
 L(t)     = L(t-1) + arrivals(t) - naturalizations(t) - deaths(t) - emigration(t)
 U_hat(t) = C(t) - L(t)
 ```
 
-Emigration may be supplied directly, supplied as a rate applied to `L(t-1)`, or
-derived so that `U_hat` hits published target values at given years, which is the
-Warren et al. (2023) innovation of deriving emigration from observed survey
-movement.
-→ **`residualundoc direct`**.
+`residualundoc direct` does this reconstruction. You can supply emigration
+directly or as a rate applied to `L(t-1)`, or have it derived so that `U_hat`
+equals published target values at given years. Deriving emigration from observed
+survey movement is the innovation of Warren et al. (2023).
 
-**7. Sub-state and subgroup estimates.** The estimators operate on aggregated
+### 7. Sub-state and subgroup estimates
+
+The estimators operate on aggregated
 counts, so ACS PUMS microdata enters as a data-prep step. Standard errors for
 each cell use the Census successive-difference replication formula over the 80
 replicate weights:
@@ -110,13 +125,15 @@ se(c) = sqrt( (4/80) * sum_i ( c_i - c_0 )^2 )
 ```
 
 where `c_0` is the estimate from the full weight and `c_i` from replicate `i`.
-→ tabulate cells, then feed them to **`apply`** and **`transport`** (see the PUMS
+Tabulate the cells, then give them to `apply` and `transport` (see the PUMS
 section below).
 
-**A caution that applies throughout.** The reduced form inherits whatever the
-anchor source embedded in its published number, including the undercount
-adjustment and the emigration-and-coverage reconciliation. It does not re-derive
-them, and it does not expose them between anchors. Composing the residual from
+### Limits of the reduced form
+
+The reduced form inherits whatever the anchor source built into its published
+number, including the undercount adjustment and the emigration-and-coverage
+reconciliation. It does not re-derive them, and it does not show them between
+anchors. This caution applies throughout. Composing the residual from
 DHS administrative stocks instead yields roughly half the published totals,
 because the administrative legal stock exceeds the survey-resident legal
 population. Using a published `theta` keeps that reconciliation.
@@ -132,7 +149,7 @@ which residualundoc
 help residualundoc
 ```
 
-To pull the worked example alongside the command, `net get` the ancillary do-file:
+To get the worked example too, use `net get` for the ancillary do-file:
 
 ```stata
 net get residualundoc, from("https://raw.githubusercontent.com/ericabooth/residualundoc-stata-public/main/")
@@ -145,11 +162,11 @@ Requires Stata 15 or later.
 
 | Subcommand | What it does |
 |---|---|
-| `interp` | Anchor-interpolation of `theta` **over time**: import published values at anchor years, interpolate between, multiply back by the ACS count. |
-| `apply` | The **cross-sectional** method: apply one `theta` across many units (e.g. states) in a single year; optionally benchmark against a directly published estimate (share within tolerance + index of dissimilarity) and attach an ACS sampling confidence interval (optionally widened to a robustness band via `srcrse()`). |
-| `direct` | Warren-style **year-by-year** reconstruction of `L` from DHS arrivals, naturalizations, life-table deaths, and supplied or anchor-derived emigration. |
-| `transport` | Transport a survey rate (e.g. the ACS noncitizen uninsured rate) to a residual-method benchmark rate at one anchor year, on the **odds**, logit, or ratio scale. |
-| `triangulate` | Side-by-side comparison of residual-method estimates from several sources at one year, with an optional workflow value. |
+| `interp` | Interpolates `theta` over time between anchor years that have published values, then multiplies back by the ACS count. |
+| `apply` | The cross-sectional method: applies one `theta` across many units (e.g. states) in a single year. It can also benchmark against a directly published estimate (share within tolerance and index of dissimilarity) and attach an ACS sampling confidence interval, which `srcrse()` can widen to a robustness band. |
+| `direct` | Warren-style year-by-year reconstruction of `L` from DHS arrivals, naturalizations, life-table deaths, and supplied or anchor-derived emigration. |
+| `transport` | Transports a survey rate (e.g. the ACS noncitizen uninsured rate) to a residual-method benchmark rate at one anchor year, on the odds, logit, or ratio scale. |
+| `triangulate` | Compares residual-method estimates from several sources at one year, with an optional workflow value. |
 
 ## Quick start
 
@@ -184,32 +201,30 @@ subcommand creates: for example, `direct` adds `u_L`, `u_undoc`,
 `u_emigration_used`, `u_arrivals_adj`, and `u_nc_adj`, and `transport` adds
 `u_transported_rate` and `u_transported_kappa` (with the default prefix `u_`).
 
-Run `example_residualundoc.do` for a self-contained tour of the subcommands
-plus the ACS PUMS integration pattern. It uses simulated data and needs no
-Census API key or external download.
+`example_residualundoc.do` runs the subcommands and shows how to bring in ACS
+PUMS data. It uses simulated data, so you do not need a Census API key or an
+external download.
 
 ## Inputs to check
 
-**Passing a share where a count belongs.** `anchors()` and `published()` take
-published undocumented **counts**, not `theta` itself. `interp` stops with an
+`anchors()` and `published()` take published undocumented **counts**, not `theta`
+itself. `interp` stops with an
 error that explains the difference if you write `anchors(2023=0.61)` instead of
 `anchors(2023=14000000)`.
 
-**An anchor that implies `theta` outside (0,1).** If the published count exceeds
+An anchor can also imply a `theta` outside (0,1). If the published count exceeds
 the survey noncitizen count for that year and place, the identity
 `U = C - L` with `L >= 0` cannot produce it. `interp` warns when
 this happens at any anchor. `apply` warns only when the single theta it uses falls
 outside (0,1), so compare the published count with the survey count for each place
-yourself.
-The usual cause is a geography or vintage mismatch between the anchor and the
+yourself. The usual cause is a geography or vintage mismatch between the anchor and the
 survey series, for example pairing a multi-county anchor with a single-county
 count.
 
-With a single anchor and the
-default `tails(flat)`, `theta` is held constant at the anchor value for
-every year in the sample, so the estimate moves in proportion to the survey count.
-That is a constant-ratio extrapolation, not an interpolation. With two or more
-anchors, `tails(linear)` extrapolates the trend beyond them instead.
+With a single anchor and the default `tails(flat)`, `theta` is held constant at
+the anchor value for every year in the sample, so the estimate moves in proportion
+to the survey count. That is a constant-ratio extrapolation, not an interpolation.
+With two or more anchors, `tails(linear)` extrapolates the trend beyond them.
 `tails(missing)` leaves years outside the anchor range empty, and so does
 `tails(linear)` when there is only one anchor.
 
@@ -218,7 +233,7 @@ anchors, `tails(linear)` extrapolates the trend beyond them instead.
 The estimator works on aggregated counts, so person-level ACS PUMS enters as a
 data-prep step: tabulate noncitizen counts by subgroup from the PUMS person file
 (using `svyset ... , sdrweight(...) vce(sdr) mse` with the 80 replicate weights for
-standard errors), then feed the cell counts to `apply` and `transport`. See
+standard errors), then use the cell counts in `apply` and `transport`. See
 `help residualundoc` ("Integrating ACS PUMS microdata") and Section 5b of the
 example do-file. These are transported estimates, not person-level legal-status
 imputations.
