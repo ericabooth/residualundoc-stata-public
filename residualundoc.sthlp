@@ -29,8 +29,8 @@ If no subcommand is given, {cmd:interp} is assumed.
 {title:Description}
 
 {pstd}
-{cmd:residualundoc} implements a family of residual-method estimators of the
-undocumented (unauthorized) immigrant population, following
+{cmd:residualundoc} estimates the undocumented (unauthorized) immigrant
+population with the residual method, following
 {help residualundoc##W2023:Warren, Warren, & Zheng (2023)}. The residual
 identity is
 
@@ -51,9 +51,9 @@ Because {it:L_t} moves slowly, the ratio
 {it:theta_t} = {it:U_t} / {it:C_t} = 1 - {it:L_t} / {it:C_t}
 
 {pstd}
-is a slow-moving demographic quantity. Different reputable residual-method
-implementations (Pew, MPI, and CMS) publish {it:U_t} for specific
-years and geographies; each implicitly pins {it:theta} at those years.
+also moves slowly. Residual-method sources (Pew, MPI, and CMS) publish
+{it:U_t} for specific years and geographies, and each published value implies
+a {it:theta} for that year.
 {cmd:residualundoc interp} imports {it:theta} from a residual-method source
 at anchor years, linearly interpolates between them, and computes
 {it:U-hat_t} = {it:theta_t} * {it:C_t}. This
@@ -64,19 +64,19 @@ follow the ACS noncitizen count between and beyond the anchors.
 {cmd:residualundoc apply} is the cross-sectional counterpart: it applies a single
 {it:theta} to every unit (for example, every state) in one year, computing
 {it:U-hat_g} = {it:theta} * {it:C_g}. If a directly published
-("direct") residual estimate is supplied for each unit, it reports where the
-single-{it:theta} shortcut agrees and where it misses: the share of units within a
+("direct") residual estimate is supplied for each unit, it compares each
+unit's single-{it:theta} estimate with the direct one. It reports the share of units within a
 tolerance of the direct estimate and an index of dissimilarity (the share of the
-total the shortcut assigns to the wrong unit). Calibrating {it:theta} to the sum
+total that the single {it:theta} assigns to the wrong unit). Calibrating {it:theta} to the sum
 of the direct estimates makes the totals match by construction, so the per-unit
-gap isolates the cost of assuming {it:theta} is uniform across units.
+gap is the cost of assuming {it:theta} is uniform across units.
 
 {pstd}
-{cmd:residualundoc direct} instead implements the year-by-year Warren
-accounting when the user supplies DHS-based arrivals, naturalizations, and
+{cmd:residualundoc direct} does the year-by-year Warren
+accounting when you supply DHS-based arrivals, naturalizations, and
 deaths, plus either an emigration series or one or more residual-method
 {it:U}-anchors from which to derive emigration. This is closer to the
-literal Warren et al. (2023) construction and is intended for users with
+construction in Warren et al. (2023) and is intended for users with
 DHS Yearbook and life-table inputs.
 
 {pstd}
@@ -86,7 +86,7 @@ anchor year, transporting on the odds, logit, or ratio scale.
 
 {pstd}
 {cmd:residualundoc triangulate} reports the range of residual-method estimates
-from several sources at one year for a quick sensitivity check.
+from several sources at one year, as a sensitivity check.
 
 {pstd}
 {cmd:residualundoc} requires Stata 15 or later.
@@ -137,7 +137,7 @@ different {opt generate()} prefix each time) or use
 output variables group by group with the same {opt anchors()}.  {cmd:by:} is
 supported for {cmd:interp} only.  Interpolation, the tails, and
 {cmd:interpolate(nearest)} use only rows in the estimation sample, so rows of
-other groups or rows excluded by {cmd:if}/{cmd:in} never feed a group's
+other groups or rows excluded by {cmd:if}/{cmd:in} do not affect a group's
 values.  Without {cmd:by:}, the command stops with error 459 when the rows of an
 anchor year have different noncitizen counts, because an anchor applies to one
 series.
@@ -157,11 +157,11 @@ series.
 {synoptline}
 {synopt:{opt theta(#)}}Supply {it:theta} directly (a share in 0-1).{p_end}
 {synopt:{opth pub:lished(varname)}}Calibrate {it:theta} = sum({it:published}) / sum({it:noncitizens}) over the sample.{p_end}
-{synopt:{opth dir:ect(varname)}}A per-unit direct estimate: calibrate {it:theta} to its sum {it:and} benchmark each unit against it.{p_end}
+{synopt:{opth dir:ect(varname)}}A per-unit direct estimate: calibrate {it:theta} to its sum and benchmark each unit against it.{p_end}
 {synopt:{opt gen:erate(prefix)}}Prefix for output variables (default {cmd:u_}).{p_end}
 {synopt:{opt tol:erance(#)}}Percent tolerance for the "within" diagnostic (default 10).{p_end}
 {synopt:{opth moe(varname)}}ACS 90% margin of error on the noncitizen count; adds an ACS sampling confidence interval on {it:U-hat}.{p_end}
-{synopt:{opt src:rse(# | varname)}}Optional source-spread relative SE that WIDENS the sampling interval into a robustness band (not a formal CI); reporting the source min-max range separately is usually preferable.  It needs {opt moe()}.{p_end}
+{synopt:{opt src:rse(# | varname)}}Optional source-spread relative SE that widens the sampling interval into a robustness band (not a formal CI); reporting the source min-max range separately is usually preferable.  It needs {opt moe()}.{p_end}
 {synopt:{opt cil:evel(#)}}Confidence level for the interval, from 10 to 99.99 (default 90).{p_end}
 {synopt:{opt rep:lace}}Overwrite prior output variables with the same prefix.{p_end}
 {synoptline}
@@ -283,9 +283,9 @@ often saturates at 1 for high baseline rates.
 {opt ye:ar(#)} {opt so:urces(spec)} [ {opt work:flow(#)} {cmd:save(}{it:filename} [{cmd:, replace}]{cmd:)} ]
 
 {pstd}
-Prints a name-and-value table of residual-method estimates at a single year,
-plus the min/max spread; optionally overlays your own workflow's value and
-flags whether it is inside the source range.
+{cmd:residualundoc triangulate} prints a table of residual-method estimates (name
+and value) at a single year, with the min/max spread.  With {opt workflow()}, it
+adds your own value and says whether it is inside the source range.
 
 {pstd}
 {cmd:save()} writes the table (variables {cmd:source}, {cmd:year}, and
@@ -357,7 +357,7 @@ microdata.
 
 {pstd}
 The first examples use your own data: {cmd:acs_us.dta} stands for a file with a row
-per year.  For a tour on simulated data, download the example do-file into the
+per year.  For a worked example on simulated data, download the example do-file into the
 current folder and run it.  It clears the data in memory and saves
 {cmd:example_residualundoc.dta} in that folder:{p_end}
 {phang2}
@@ -448,11 +448,11 @@ a third of its 2024 total. The program does not itself impute individual
 legal status; it works from aggregated survey and administrative inputs.
 
 {pstd}
-The interpolation is on {it:theta}, not on the {it:count}. This preserves
+The interpolation is on {it:theta}, not on the count. This preserves
 the residual identity at anchor years and makes the estimates follow the ACS
-noncitizen count between anchors. If a caller wants to fix {it:U} at anchor years
-but interpolate the raw count across years, that is not what this command
-does; use {help ipolate} on the count directly.
+noncitizen count between anchors. To fix {it:U} at anchor years and
+interpolate the raw count across years, which this command does not do, use
+{help ipolate} on the count directly.
 
 {pstd}
 "CMS" in the residual-methods literature refers to the Center for Migration
@@ -495,4 +495,4 @@ Eric A. Booth, Sr Researcher, Texas 2036. Report issues by email:
 {title:Also see}
 
 {p 4 13 2}
-Online: {help ipolate}, {help logit()}, {help getcensus} (if installed)
+Online: {help ipolate}, {help logit()}, {help getcensus} (if installed){p_end}
